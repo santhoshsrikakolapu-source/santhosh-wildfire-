@@ -24,14 +24,264 @@ const PAGE_TITLES = {
 const state = {
   overview: null, dq: null, reliability: null, metrics: null, containment: null, terrain: null,
   gridCache: {},
-  heroLayer: "fire",
+  heroLayer: "satellite",
+  heroView: { zoom: 1, panX: 0, panY: 0 },
+  simView: { zoom: 1, panX: 0, panY: 0 },
   simTimer: null, simPlaying: false, simStep: 0,
   cmpTimer: null, cmpPlaying: false, cmpStep: 0,
   landingRAF: null, landingActive: true,
   soundEnabled: false, audioCtx: null,
+  mapLabels: null,
 };
 
 const $ = (id) => document.getElementById(id);
+
+function startAmbientFX() {
+  const canvas = $("ambient-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const embers = Array.from({ length: 24 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 0.7 + Math.random() * 1.4,
+    vy: 0.00025 + Math.random() * 0.00055,
+    vx: (Math.random() - 0.5) * 0.0003,
+    a: 0.16 + Math.random() * 0.35,
+  }));
+  const smokes = Array.from({ length: 5 }, () => ({
+    x: Math.random(), y: 0.2 + Math.random() * 0.75,
+    r: 120 + Math.random() * 160,
+    vx: 0.00008 + Math.random() * 0.00012,
+  }));
+  const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+  resize(); window.addEventListener("resize", resize);
+  const tick = () => {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    smokes.forEach((s) => {
+      s.x += s.vx; if (s.x > 1.25) s.x = -0.25;
+      const g = ctx.createRadialGradient(s.x * W, s.y * H, 10, s.x * W, s.y * H, s.r);
+      g.addColorStop(0, "rgba(255,107,37,0.035)");
+      g.addColorStop(1, "rgba(8,11,16,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+    embers.forEach((e) => {
+      e.y -= e.vy; e.x += e.vx;
+      if (e.y < -0.02) { e.y = 1.02; e.x = Math.random(); }
+      ctx.fillStyle = `rgba(255,140,60,${e.a})`;
+      ctx.beginPath(); ctx.arc(e.x * W, e.y * H, e.r, 0, Math.PI * 2); ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ================= MAP LABELS FROM ACTUAL TERRAIN & FORECAST ================= */
+function computeMapLabels(g30) {
+  if (state.mapLabels) return state.mapLabels;
+  const fuel = state.terrain.fuel, burnable = state.terrain.burnable;
+  const labels = [{ r: 31, c: 31, text: "IGNITION C2015", color: "#FFB547" }];
+
+  // Water channel centroid from actual non-burnable cells
+  let wr = 0, wc = 0, wn = 0;
+  for (let i = 0; i < burnable.length; i++) {
+    if (burnable[i] === 0 && (i % GRID_SIZE) < 30) { wr += (i / GRID_SIZE) | 0; wc += i % GRID_SIZE; wn++; }
+  }
+  if (wn > 0) labels.push({ r: wr / wn, c: wc / wn, text: "WATER CHANNEL", color: "#7ee4ff" });
+
+  // Top-fuel forest zones in 3 distinct quadrants
+  const quads = [
+    { name: "FOREST ZONE A", r0: 4, r1: 24, c0: 4, c1: 26 },
+    { name: "FOREST ZONE B", r0: 4, r1: 24, c0: 36, c1: 58 },
+    { name: "FOREST ZONE C", r0: 40, r1: 59, c0: 6, c1: 28 },
+  ];
+  quads.forEach((q) => {
+    let best = -1, br = (q.r0 + q.r1) / 2, bc = (q.c0 + q.c1) / 2;
+    for (let r = q.r0; r <= q.r1; r++) {
+      for (let c = q.c0; c <= q.c1; c++) {
+        const idx = r * GRID_SIZE + c;
+        if (burnable[idx] === 1 && fuel[idx] > best) { best = fuel[idx]; br = r; bc = c; }
+      }
+    }
+    labels.push({ r: br, c: bc, text: q.name, color: "#86efac" });
+  });
+
+  // Top-3 distinct forecast risk peaks (REAL model output)
+  const p6 = g30.forecast.new_affected_6;
+  const peaks = [];
+  for (let i = 0; i < p6.length; i++) {
+    if (p6[i] > 0.25) peaks.push({ r: (i / GRID_SIZE) | 0, c: i % GRID_SIZE, v: p6[i] });
+  }
+  peaks.sort((a, b) => b.v - a.v);
+  const chosen = [];
+  for (const pk of peaks) {
+    if (chosen.every((k) => Math.hypot(k.r - pk.r, k.c - pk.c) > 7)) {
+      chosen.push(pk);
+      if (chosen.length === 3) break;
+    }
+  }
+  chosen.forEach((k, i) => labels.push({ r: k.r, c: k.c, text: `HIGH-RISK 0${i + 1}`, color: "#FF6B25" }));
+
+  state.mapLabels = labels;
+  return labels;
+}
+
+function attachMapController(canvas, view, onRedraw, readoutEl, fsCardId, fsBtnId, zoomInId, zoomOutId, resetId) {
+  const clampPan = () => {
+    const maxP = (view.zoom - 1) * canvas.width * 0.55;
+    view.panX = Math.max(-maxP, Math.min(maxP, view.panX));
+    view.panY = Math.max(-maxP, Math.min(maxP, view.panY));
+  };
+  const updateReadout = () => {
+    if (readoutEl) readoutEl.textContent = `${view.zoom.toFixed(1)}× · Drag to pan`;
+  };
+  let dragging = false, sx = 0, sy = 0;
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const rect = canvas.getBoundingClientRect();
+    view.panX += (e.clientX - sx) * (canvas.width / rect.width);
+    view.panY += (e.clientY - sy) * (canvas.height / rect.height);
+    sx = e.clientX; sy = e.clientY;
+    clampPan(); onRedraw();
+  });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  canvas.addEventListener("pointercancel", () => { dragging = false; });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    view.zoom = Math.max(1, Math.min(4.5, view.zoom * (e.deltaY < 0 ? 1.18 : 0.85)));
+    if (view.zoom === 1) { view.panX = 0; view.panY = 0; }
+    clampPan(); updateReadout(); onRedraw();
+  }, { passive: false });
+
+  $(zoomInId).addEventListener("click", () => { view.zoom = Math.min(4.5, view.zoom * 1.28); clampPan(); updateReadout(); onRedraw(); });
+  $(zoomOutId).addEventListener("click", () => { view.zoom = Math.max(1, view.zoom / 1.28); if (view.zoom <= 1.02) { view.zoom = 1; view.panX = 0; view.panY = 0; } clampPan(); updateReadout(); onRedraw(); });
+  $(resetId).addEventListener("click", () => { view.zoom = 1; view.panX = 0; view.panY = 0; updateReadout(); onRedraw(); });
+  $(fsBtnId).addEventListener("click", () => {
+    $(fsCardId).classList.toggle("is-fullscreen");
+    onRedraw();
+  });
+}
+
+function fireIntensityRGB(v) {
+  // 5-tier intensity: Low yellow -> Moderate orange -> High bright red -> Extreme deep red
+  if (v < 0.25) return [250, 204, 21];
+  if (v < 0.50) return [255, 107, 37];
+  if (v < 0.78) return [255, 48, 48];
+  return [153, 27, 27];
+}
+
+function renderSatelliteHeroMap(g) {
+  const canvas = $("canvas-hero-map");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height, cw = w / GRID_SIZE, ch = h / GRID_SIZE;
+  const view = state.heroView, layer = state.heroLayer;
+  const elev = state.terrain.elevation_m, fuel = state.terrain.fuel, burnable = state.terrain.burnable;
+  const minE = Math.min(...elev), maxE = Math.max(...elev);
+  const pBurn = g.belief.p_burning, pAff = g.belief.p_affected, p6 = g.forecast.new_affected_6, unc = g.belief.uncertainty;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#080B10"; ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2 + view.panX, h / 2 + view.panY);
+  ctx.scale(view.zoom, view.zoom);
+  ctx.translate(-w / 2, -h / 2);
+
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const idx = r * GRID_SIZE + c;
+      if (burnable[idx] === 0) {
+        ctx.fillStyle = "#1a3c78";
+      } else if (layer === "terrain") {
+        const col = elevColor(elev[idx], minE, maxE);
+        ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+      } else if (layer === "uncertainty") {
+        const col = cyanColor(unc[idx]);
+        ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+      } else if (layer === "forecast") {
+        const col = fireColor(p6[idx]);
+        ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+      } else if (layer === "fire") {
+        const col = fireColor(pAff[idx]);
+        ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+      } else {
+        // Satellite earth-observatory composite: elevation hillshade + vegetation density
+        const en = (elev[idx] - minE) / Math.max(maxE - minE, 1);
+        const shade = c > 0 && r > 0 ? Math.max(-12, Math.min(18, (elev[idx] - elev[idx - 1]) * 0.9)) : 0;
+        const f = fuel[idx];
+        const rr = Math.max(10, Math.min(255, 22 + f * 30 + en * 32 + shade));
+        const gg = Math.max(16, Math.min(255, 38 + f * 64 + en * 20 + shade));
+        const bb = Math.max(16, Math.min(255, 32 + f * 20 + en * 14 + shade * 0.6));
+        ctx.fillStyle = `rgb(${rr|0},${gg|0},${bb|0})`;
+      }
+      ctx.fillRect(Math.floor(c * cw), Math.floor(r * ch), Math.ceil(cw), Math.ceil(ch));
+
+      // Overlay real fire intensity & burned regions on Satellite / Terrain views
+      if (layer === "satellite" || layer === "terrain") {
+        if (burnable[idx] === 1 && pBurn[idx] > 0.18) {
+          const fc = fireIntensityRGB(pBurn[idx]);
+          ctx.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},${Math.min(0.95, 0.45 + pBurn[idx] * 0.5)})`;
+          ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+          if (pBurn[idx] > 0.72) {
+            ctx.fillStyle = "rgba(255,107,37,0.32)";
+            ctx.fillRect(c * cw - 1, r * ch - 1, cw + 2, ch + 2);
+          }
+        } else if (burnable[idx] === 1 && pAff[idx] > 0.52) {
+          ctx.fillStyle = "rgba(42,46,53,0.82)";
+          ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+    }
+  }
+
+  if ($("hero-opt-risk").checked) drawRiskContours(ctx, pAff, w, h, 0.45, "rgba(255,48,48,0.85)");
+  if ($("hero-opt-pred").checked) drawRiskContours(ctx, p6, w, h, 0.25, "rgba(255,181,71,0.92)");
+  if ($("hero-opt-wind").checked) drawWindField(ctx, g.summary.weather_summary, w, h);
+
+  if ($("hero-opt-units").checked) {
+    const units = state.containment.replay.optimised[0].units;
+    units.forEach((u) => {
+      const ux = (u.col + 0.5) * cw, uy = (u.row + 0.5) * ch;
+      ctx.beginPath(); ctx.arc(ux, uy, 8 / Math.sqrt(view.zoom), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(53,213,255,0.22)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(ux, uy, 4.4 / Math.sqrt(view.zoom), 0, Math.PI * 2);
+      ctx.fillStyle = "#35D5FF"; ctx.fill();
+      ctx.strokeStyle = "#080B10"; ctx.lineWidth = 1.4 / view.zoom; ctx.stroke();
+    });
+  }
+
+  if ($("hero-opt-labels").checked) {
+    const labels = computeMapLabels(g);
+    ctx.font = `bold ${Math.max(7.5, 9.5 / Math.sqrt(view.zoom))}px ui-monospace, monospace`;
+    ctx.textAlign = "center";
+    labels.forEach((lb) => {
+      const lx = (lb.c + 0.5) * cw, ly = (lb.r + 0.5) * ch;
+      const tw = ctx.measureText(lb.text).width + 8;
+      ctx.fillStyle = "rgba(8,11,16,0.78)";
+      ctx.fillRect(lx - tw / 2, ly - 10, tw, 13);
+      ctx.fillStyle = lb.color;
+      ctx.fillText(lb.text, lx, ly - 0.5);
+    });
+    ctx.textAlign = "left";
+  }
+
+  ctx.restore();
+  $("hero-hud-layer").textContent = "VIEW: " + layer.toUpperCase();
+  $("hero-hud-wind").textContent = `WIND: ${g.summary.weather_summary.wind_speed_ms} m/s @ ${g.summary.weather_summary.wind_dir_deg}°`;
+  const cb = $("hero-colorbar");
+  const barMeta = {
+    satellite: ["fire-bar", ["Low (Yel)", "Mod (Org) → High (Red) → Ext", "Burned (Blk)"]],
+    terrain: ["elev-bar", ["Low", "Terrain Elevation Relief (m)", "High"]],
+    fire: ["fire-bar", ["0.0", "Risk / Affected Probability", "1.0"]],
+    forecast: ["fire-bar", ["0%", "Predicted Ignition Prob (+60m)", "100%"]],
+    uncertainty: ["cyan-bar", ["0.0", "Confident → Uncertain (Entropy)", "1.0"]],
+  }[layer];
+  cb.className = "colorbar " + barMeta[0];
+  cb.innerHTML = barMeta[1].map((t) => `<span>${t}</span>`).join("");
+}
 
 /* ================= OPTIONAL WEBAUDIO SOUND ENGINE (OFF BY DEFAULT) ================= */
 function playTone(freq = 520, dur = 0.055, type = "sine", vol = 0.035) {
@@ -311,23 +561,36 @@ function drawGridHeatmap(canvas, values, opts = {}) {
   canvas.onmouseleave = hideTooltip;
 }
 
-function drawSimFrame(canvas, frame) {
+function drawSimFrame(canvas, frame, opts = {}) {
   if (!canvas || !frame) return;
   const ctx = canvas.getContext("2d");
   const w = canvas.width, h = canvas.height;
   const cw = w / GRID_SIZE, ch = h / GRID_SIZE;
   const burnable = state.terrain ? state.terrain.burnable : null;
+  const view = opts.view || { zoom: 1, panX: 0, panY: 0 };
 
-  ctx.fillStyle = "#0A0F17";
+  ctx.fillStyle = "#080B10";
   ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2 + view.panX, h / 2 + view.panY);
+  ctx.scale(view.zoom, view.zoom);
+  ctx.translate(-w / 2, -h / 2);
 
-  if (burnable) {
-    ctx.fillStyle = "#16356b";
-    for (let i = 0; i < burnable.length; i++) {
-      if (burnable[i] === 0) ctx.fillRect((i % GRID_SIZE) * cw, ((i / GRID_SIZE) | 0) * ch, Math.ceil(cw), Math.ceil(ch));
+  // Subtle satellite base terrain
+  if (state.terrain) {
+    const fuel = state.terrain.fuel;
+    for (let i = 0; i < fuel.length; i++) {
+      const r = (i / GRID_SIZE) | 0, c = i % GRID_SIZE;
+      if (burnable[i] === 0) ctx.fillStyle = "#1a3c78";
+      else {
+        const g = Math.floor(24 + fuel[i] * 32);
+        ctx.fillStyle = `rgb(15,${g},22)`;
+      }
+      ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
     }
   }
-  ctx.fillStyle = "#4b5563";
+
+  ctx.fillStyle = "#323741";
   for (const idx of frame.burnt_cells || []) {
     ctx.fillRect((idx % GRID_SIZE) * cw, ((idx / GRID_SIZE) | 0) * ch, Math.ceil(cw), Math.ceil(ch));
   }
@@ -335,52 +598,58 @@ function drawSimFrame(canvas, frame) {
     const r = (idx / GRID_SIZE) | 0, c = idx % GRID_SIZE;
     ctx.fillStyle = "#FF3030";
     ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
-    ctx.fillStyle = "rgba(255,181,71,0.5)";
+    ctx.fillStyle = "rgba(255,181,71,0.55)";
     ctx.fillRect(c * cw + cw * 0.25, r * ch + ch * 0.25, cw * 0.5, ch * 0.5);
+  }
+
+  // Animated movement trails from earlier simulation steps
+  if (opts.historyFrames && opts.historyFrames.length > 1) {
+    const unitIds = (frame.units || []).map((u) => u.unit_id);
+    unitIds.forEach((uid) => {
+      ctx.strokeStyle = "rgba(53,213,255,0.34)";
+      ctx.lineWidth = 1.6 / Math.sqrt(view.zoom);
+      ctx.beginPath();
+      let started = false;
+      opts.historyFrames.forEach((hf) => {
+        const uu = (hf.units || []).find((x) => x.unit_id === uid);
+        if (uu) {
+          const px = (uu.col + 0.5) * cw, py = (uu.row + 0.5) * ch;
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+    });
   }
 
   for (const u of frame.units || []) {
     const ux = (u.col + 0.5) * cw, uy = (u.row + 0.5) * ch;
     if (u.target_r !== null && u.target_c !== null) {
-      ctx.strokeStyle = u.status === "cooldown" ? "rgba(255,181,71,0.38)" : "rgba(53,213,255,0.58)";
-      ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = u.status === "cooldown" ? "rgba(255,181,71,0.42)" : "rgba(53,213,255,0.62)";
+      ctx.lineWidth = 1.3 / Math.sqrt(view.zoom); ctx.setLineDash([4, 3]);
       ctx.beginPath(); ctx.moveTo(ux, uy);
       ctx.lineTo((u.target_c + 0.5) * cw, (u.target_r + 0.5) * ch);
       ctx.stroke(); ctx.setLineDash([]);
     }
-    const baseCol = u.status === "cooldown" ? "#FFB547" : u.status === "depleted" ? "#64748b" : "#35D5FF";
-    ctx.beginPath(); ctx.arc(ux, uy, 10, 0, Math.PI * 2);
-    ctx.fillStyle = u.status === "cooldown" ? "rgba(255,181,71,0.22)" : "rgba(53,213,255,0.22)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(ux, uy, 5.8, 0, Math.PI * 2);
-    ctx.fillStyle = baseCol; ctx.fill();
-    ctx.strokeStyle = "#080B10"; ctx.lineWidth = 1.6; ctx.stroke();
+    const isCD = u.status === "cooldown", isSup = u.status === "suppressing", isDep = u.status === "depleted";
+    const baseCol = isCD ? "#FFB547" : isSup ? "#10B981" : isDep ? "#64748b" : "#35D5FF";
+    const sz = 5.6 / Math.sqrt(view.zoom);
+    ctx.beginPath(); ctx.arc(ux, uy, sz * 1.9, 0, Math.PI * 2);
+    ctx.fillStyle = baseCol + "33"; ctx.fill();
+    ctx.fillStyle = baseCol;
+    if (isCD) {
+      ctx.beginPath(); ctx.moveTo(ux, uy - sz); ctx.lineTo(ux + sz, uy); ctx.lineTo(ux, uy + sz); ctx.lineTo(ux - sz, uy); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(ux, uy, sz, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = "#080B10"; ctx.lineWidth = 1.4 / view.zoom; ctx.stroke();
   }
+  ctx.restore();
 }
 
 /* ================= PAGE RENDERERS ================= */
 async function renderHeroMap() {
   const g = await loadGrid("CAL01", 30);
-  const canvas = $("canvas-hero-map");
-  const layer = state.heroLayer;
-  let vals = g.belief.p_affected, mode = "fire", barCls = "fire-bar", barTxt = ["0.0", "Low → Critical Intensity", "1.0"];
-  if (layer === "forecast") { vals = g.forecast.new_affected_6; barTxt = ["0%", "New Ignition Prob (+60m)", "100%"]; }
-  if (layer === "elevation") { vals = state.terrain.elevation_m; mode = "elevation"; barCls = "elev-bar"; barTxt = ["Low", "Terrain Elevation (m)", "High"]; }
-  if (layer === "fuel") { vals = state.terrain.fuel; mode = "fuel"; barCls = "fuel-bar"; barTxt = ["0.0", "Vegetation Fuel Load", "1.0"]; }
-  if (layer === "uncertainty") { vals = g.belief.uncertainty; mode = "cyan"; barCls = "cyan-bar"; barTxt = ["0.0", "Confident → Uncertain", "1.0"]; }
-
-  const optUnits = $("hero-opt-units").checked ? state.containment.replay.optimised[0].units : null;
-  drawGridHeatmap(canvas, vals, {
-    mode,
-    wind: g.summary.weather_summary,
-    windField: $("hero-opt-wind").checked,
-    contours: $("hero-opt-risk").checked && (layer === "fire" || layer === "forecast"),
-    units: optUnits,
-  });
-  $("hero-hud-layer").textContent = "LAYER: " + layer.toUpperCase();
-  $("hero-hud-wind").textContent = `WIND: ${g.summary.weather_summary.wind_speed_ms} m/s @ ${g.summary.weather_summary.wind_dir_deg}°`;
-  const cb = $("hero-colorbar");
-  cb.className = "colorbar " + barCls;
-  cb.innerHTML = barTxt.map((t) => `<span>${t}</span>`).join("");
+  renderSatelliteHeroMap(g);
 }
 
 async function renderOverview() {
@@ -449,6 +718,31 @@ function renderDataQuality() {
   $("dq-files-table").innerHTML = `<table><thead><tr><th>File</th><th>Rows</th><th>Cols</th></tr></thead><tbody>` +
     dq.files_loaded.map((f) => `<tr><td><code>${f.file}</code></td><td>${f.rows}</td><td>${f.columns.length}</td></tr>`).join("") + `</tbody></table>`;
   $("dq-notes").innerHTML = dq.notes.map((n) => `<li>${n}</li>`).join("");
+
+  // Horizontal bar chart of data cleaning fixes
+  const c = $("dq-fixes-chart");
+  if (c) {
+    const ctx = c.getContext("2d"), W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
+    const items = [
+      ["Unit Conversions", t.unit_conversions, "#35D5FF"],
+      ["Sentinels (-999→NaN)", t.sentinels_replaced, "#FF6B25"],
+      ["Deferred Thermal NaN", t.deferred_missing_thermal, "#FFB547"],
+      ["Wind Wrapped (mod 360)", t.wind_dir_wrapped, "#10B981"],
+      ["Duplicates Removed", t.duplicates_removed, "#FF3030"],
+    ];
+    const maxV = Math.max(...items.map((x) => x[1]), 1);
+    const padL = 175, padR = 64, rowH = 34;
+    ctx.font = "11px ui-monospace, monospace";
+    items.forEach(([lbl, val, col], i) => {
+      const y = 26 + i * rowH;
+      ctx.fillStyle = "#8B9BB4"; ctx.fillText(lbl, 14, y + 14);
+      const bw = (val / maxV) * (W - padL - padR);
+      ctx.fillStyle = col + "30"; ctx.fillRect(padL, y, W - padL - padR, 18);
+      ctx.fillStyle = col; ctx.fillRect(padL, y, Math.max(4, bw), 18);
+      ctx.fillStyle = "#F5F7FA"; ctx.fillText(String(val), padL + bw + 8, y + 13);
+    });
+  }
 }
 
 function drawReliabilityRadar(last) {
@@ -637,7 +931,8 @@ function renderLiveSimFrame() {
   $("sim-step-label").textContent = `Step ${state.simStep} / ${maxStep} (${state.simStep * 10} min)`;
   $("sim-progress-fill").style.width = `${Math.round((state.simStep / Math.max(maxStep, 1)) * 100)}%`;
   const f = frames[state.simStep];
-  drawSimFrame($("canvas-sim-live"), f);
+  drawSimFrame($("canvas-sim-live"), f, { view: state.simView, historyFrames: frames.slice(0, state.simStep + 1) });
+  if ($("sim-hud-time")) $("sim-hud-time").textContent = `T+${state.simStep * 10} MIN · STEP ${state.simStep}`;
   $("sim-stats").innerHTML = `<div>Active Burning: <strong style="color:#FF6B25">${f.burning_count}</strong></div><div>Affected Area: <strong>${f.affected_count} ha</strong></div><div>Seed: <strong>${state.containment.replay.seed}</strong></div>`;
   $("sim-units-list").innerHTML = f.units.map((u) => {
     const pct = Math.round((u.remaining / Math.max(u.capacity, 1)) * 100);
@@ -778,6 +1073,36 @@ function drawBrierBarChart(m) {
   ctx.fillText("Orange: Hybrid   Cyan: CA-Only   Gray: Belief-Only", pad.l, H - 8);
 }
 
+function drawContainmentBarChart() {
+  const canvas = $("metrics-contain-chart"), c = state.containment;
+  if (!canvas || !c) return;
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
+  const panels = [
+    ["Mean Burned Area (ha)", [c.baseline.mean_burned_area_ha, c.optimised.mean_burned_area_ha, c.ablation_no_forecast.mean_burned_area_ha]],
+    ["Containment Time (min)", [c.baseline.mean_containment_min, c.optimised.mean_containment_min, c.ablation_no_forecast.mean_containment_min]],
+    ["Resources Used (units)", [c.baseline.mean_resources_used, c.optimised.mean_resources_used, c.ablation_no_forecast.mean_resources_used]],
+  ];
+  const cols = ["#FF3030", "#10B981", "#35D5FF"];
+  const names = ["Base", "Opt", "Abl"];
+  const pw = W / 3;
+  panels.forEach(([title, vals], pi) => {
+    const ox = pi * pw, maxV = Math.max(...vals, 1) * 1.18;
+    ctx.fillStyle = "#F5F7FA"; ctx.font = "bold 11px ui-monospace, monospace";
+    ctx.textAlign = "center"; ctx.fillText(title, ox + pw / 2, 24);
+    vals.forEach((v, vi) => {
+      const bw = 42, bx = ox + pw * 0.2 + vi * 58;
+      const bh = (v / maxV) * (H - 86);
+      const by = H - 36 - bh;
+      ctx.fillStyle = cols[vi]; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = "#F5F7FA"; ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(v.toFixed(1), bx + bw / 2, by - 5);
+      ctx.fillStyle = "#8B9BB4"; ctx.fillText(names[vi], bx + bw / 2, H - 16);
+    });
+  });
+  ctx.textAlign = "left";
+}
+
 function renderMetrics() {
   const m = state.metrics;
   $("metrics-note").textContent = "Honest Validation Disclosure: " + m.validation_note;
@@ -788,6 +1113,7 @@ function renderMetrics() {
       return `<tr><td><code>${t}</code></td><td><strong style="color:#FFB547">${h.brier}</strong></td><td>${ca.brier}</td><td>${b.brier}</td><td><strong style="color:#35D5FF">${h.auc ?? "N/A"}</strong></td><td>${ca.auc ?? "N/A"}</td><td>${h.log_loss}</td></tr>`;
     }).join("") + `</tbody></table>`;
   drawBrierBarChart(m);
+  drawContainmentBarChart();
   drawCalibrationCurve($("cal-curve-3"), m.hybrid.new_affected_3.calibration_curve, "+30m");
   drawCalibrationCurve($("cal-curve-6"), m.hybrid.new_affected_6.calibration_curve, "+60m");
   $("metrics-per-cp").innerHTML = `<table><thead><tr><th>Held-out Step</th><th>burning_now AUC</th><th>affected_now AUC</th><th>new_affected_3 Brier / AUC</th><th>new_affected_6 Brier / AUC</th></tr></thead><tbody>` +
@@ -816,6 +1142,7 @@ function switchPage(pageId) {
 }
 
 async function init() {
+  startAmbientFX();
   startLandingFX();
   $("enter-cc-btn").addEventListener("click", dismissLanding);
   $("skip-intro-btn").addEventListener("click", dismissLanding);
@@ -859,7 +1186,9 @@ async function init() {
       document.querySelectorAll(".layer-pill").forEach((x) => x.classList.remove("active"));
       b.classList.add("active"); state.heroLayer = b.dataset.layer; playTone(600, 0.04); renderHeroMap();
     }));
-    ["hero-opt-wind", "hero-opt-risk", "hero-opt-units"].forEach((id) => $(id).addEventListener("change", renderHeroMap));
+    ["hero-opt-labels", "hero-opt-wind", "hero-opt-risk", "hero-opt-pred", "hero-opt-units"].forEach((id) => $(id).addEventListener("change", renderHeroMap));
+    attachMapController($("canvas-hero-map"), state.heroView, renderHeroMap, $("hero-zoom-readout"), "hero-map-card", "hero-fullscreen", "hero-zoom-in", "hero-zoom-out", "hero-zoom-reset");
+    attachMapController($("canvas-sim-live"), state.simView, renderLiveSimFrame, null, "sim-map-card", "sim-fullscreen", "sim-zoom-in", "sim-zoom-out", "sim-zoom-reset");
     $("rel-scenario").addEventListener("change", renderReliability);
     $("bt-step").addEventListener("input", renderBeliefTruth);
     $("bt-split-slider").addEventListener("input", renderBeliefTruth);

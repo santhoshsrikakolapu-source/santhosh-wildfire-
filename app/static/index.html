@@ -45,6 +45,9 @@
     <div class="landing-coords" id="landing-coords">LAT 37.7749° N · LON 119.4179° W · RADAR LOCK ACTIVE</div>
   </div>
 
+  <!-- SUBTLE AMBIENT SMOKE & EMBERS LAYER (PRESERVED BEHIND DASHBOARD) -->
+  <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+
   <!-- SYNTHETIC DATA BANNER -->
   <div id="synthetic-banner" class="synthetic-banner hidden">
     <span class="badge-pulse"></span>
@@ -152,30 +155,52 @@
         <div class="kpi-grid" id="overview-kpis"></div>
 
         <div class="hero-grid">
-          <div class="card tactical-card hero-map-card">
+          <div class="card tactical-card hero-map-card" id="hero-map-card">
             <div class="card-head">
-              <h3><span class="accent-bar orange"></span> Tactical Wildfire Map — CAL01 (t=30)</h3>
+              <h3><span class="accent-bar orange"></span> Satellite Wildfire Map — CAL01 (t=30)</h3>
               <div class="layer-pills" id="hero-layer-pills">
-                <button class="layer-pill active" data-layer="fire">Fire Intensity</button>
+                <button class="layer-pill active" data-layer="satellite">Satellite</button>
+                <button class="layer-pill" data-layer="terrain">Terrain</button>
+                <button class="layer-pill" data-layer="fire">Risk Heatmap</button>
                 <button class="layer-pill" data-layer="forecast">Spread +60m</button>
-                <button class="layer-pill" data-layer="elevation">Elevation</button>
-                <button class="layer-pill" data-layer="fuel">Vegetation</button>
                 <button class="layer-pill" data-layer="uncertainty">Uncertainty</button>
               </div>
             </div>
-            <div class="hero-canvas-wrap">
-              <canvas id="canvas-hero-map" width="448" height="448" class="grid-canvas hero-canvas"></canvas>
+            <div class="map-toolbar">
+              <div class="map-btn-group">
+                <button class="map-icon-btn" id="hero-zoom-in" title="Zoom In">+</button>
+                <button class="map-icon-btn" id="hero-zoom-out" title="Zoom Out">−</button>
+                <button class="map-icon-btn" id="hero-zoom-reset" title="Reset View">⌖</button>
+                <button class="map-icon-btn" id="hero-fullscreen" title="Toggle Fullscreen">⛶</button>
+              </div>
+              <span class="map-hint" id="hero-zoom-readout">1.0× · Drag to pan</span>
+            </div>
+            <div class="hero-canvas-wrap" id="hero-canvas-wrap">
+              <canvas id="canvas-hero-map" width="560" height="560" class="grid-canvas hero-canvas interactive-map"></canvas>
               <div class="map-hud-overlay">
-                <span class="hud-chip" id="hero-hud-layer">LAYER: FIRE INTENSITY</span>
+                <span class="hud-chip" id="hero-hud-layer">VIEW: SATELLITE</span>
                 <span class="hud-chip cyan" id="hero-hud-wind">WIND: -- m/s</span>
+              </div>
+              <div class="map-floating-legend">
+                <div class="mfl-title">LEGEND</div>
+                <div class="mfl-row"><i style="background:#FACC15"></i>Low</div>
+                <div class="mfl-row"><i style="background:#FF6B25"></i>Moderate</div>
+                <div class="mfl-row"><i style="background:#FF3030"></i>High</div>
+                <div class="mfl-row"><i style="background:#991B1B;box-shadow:0 0 6px #FF3030"></i>Extreme</div>
+                <div class="mfl-row"><i style="background:#2A2E35"></i>Burned</div>
+                <div class="mfl-row"><i style="background:#1e6045"></i>Forest</div>
+                <div class="mfl-row"><i style="background:#1d4ed8"></i>Water</div>
+                <div class="mfl-row"><i style="background:#35D5FF;border-radius:50%"></i>Unit</div>
               </div>
             </div>
             <div class="overlay-toggles">
-              <label class="toggle-chip"><input type="checkbox" id="hero-opt-wind" checked /> Wind Vectors</label>
-              <label class="toggle-chip"><input type="checkbox" id="hero-opt-risk" checked /> Risk Contours</label>
-              <label class="toggle-chip"><input type="checkbox" id="hero-opt-units" checked /> Containment Units</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-labels" checked /> Labels</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-wind" checked /> Wind Arrows</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-risk" checked /> Boundaries</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-pred" checked /> Predicted +60m</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-units" checked /> Units</label>
             </div>
-            <div class="colorbar fire-bar" id="hero-colorbar"><span>0.0</span><span>Low → Critical Intensity</span><span>1.0</span></div>
+            <div class="colorbar fire-bar" id="hero-colorbar"><span>Low</span><span>Yellow → Orange → Red → Extreme</span><span>Critical</span></div>
           </div>
 
           <div class="hero-side-stack">
@@ -219,6 +244,10 @@
       <section id="page-data-quality" class="page">
         <div class="kpi-grid" id="dq-kpis"></div>
         <div class="card tactical-card" id="dq-weather-audit"></div>
+        <div class="card tactical-card">
+          <h3><span class="accent-bar cyan"></span> Data Cleaning Fixes Visualisation</h3>
+          <canvas id="dq-fixes-chart" width="840" height="220" class="chart-canvas"></canvas>
+        </div>
         <div class="two-col">
           <div class="card tactical-card">
             <h3><span class="accent-bar orange"></span> Fixes by Table</h3>
@@ -378,15 +407,30 @@
         </div>
 
         <div class="two-col sim-layout">
-          <div class="card tactical-card map-card">
-            <h3><span class="accent-bar orange"></span> Live Containment Operations</h3>
-            <canvas id="canvas-sim-live" width="480" height="480" class="grid-canvas hero-canvas"></canvas>
+          <div class="card tactical-card map-card" id="sim-map-card">
+            <div class="card-head" style="width:100%;">
+              <h3><span class="accent-bar orange"></span> Live Containment Operations</h3>
+              <div class="map-btn-group">
+                <button class="map-icon-btn" id="sim-zoom-in" title="Zoom In">+</button>
+                <button class="map-icon-btn" id="sim-zoom-out" title="Zoom Out">−</button>
+                <button class="map-icon-btn" id="sim-zoom-reset" title="Reset View">⌖</button>
+                <button class="map-icon-btn" id="sim-fullscreen" title="Fullscreen">⛶</button>
+              </div>
+            </div>
+            <div class="hero-canvas-wrap">
+              <canvas id="canvas-sim-live" width="540" height="540" class="grid-canvas hero-canvas interactive-map"></canvas>
+              <div class="map-hud-overlay">
+                <span class="hud-chip" id="sim-hud-time">T+0 MIN · STEP 0</span>
+                <span class="hud-chip cyan" id="sim-hud-wind">TRAILS ACTIVE</span>
+              </div>
+            </div>
             <div class="legend-row">
               <span class="leg"><i style="background:#FF3030"></i>Active Fire</span>
               <span class="leg"><i style="background:#4b5563"></i>Burnt / Suppressed</span>
-              <span class="leg"><i style="background:#35D5FF"></i>Unit Active</span>
+              <span class="leg"><i style="background:#35D5FF"></i>Unit Deployed</span>
+              <span class="leg"><i style="background:#10B981"></i>Suppressing</span>
               <span class="leg"><i style="background:#FFB547"></i>Cooldown</span>
-              <span class="leg"><i style="background:#1e3a8a"></i>Water / Rock</span>
+              <span class="leg"><i style="background:#1d4ed8"></i>Water / Rock</span>
             </div>
           </div>
           <div class="card tactical-card">
@@ -449,6 +493,10 @@
           </div>
         </div>
         <div class="card tactical-card">
+          <h3><span class="accent-bar green"></span> Containment Performance Comparison (50 Paired Seeds)</h3>
+          <canvas id="metrics-contain-chart" width="840" height="230" class="chart-canvas"></canvas>
+        </div>
+        <div class="card tactical-card">
           <h3><span class="accent-bar green"></span> Per-Checkpoint Out-of-Fold Breakdown</h3>
           <div id="metrics-per-cp"></div>
         </div>
@@ -456,6 +504,47 @@
 
       <!-- 9. METHOD -->
       <section id="page-method" class="page">
+        <div class="card tactical-card">
+          <h3><span class="accent-bar cyan"></span> End-to-End Causal Architecture Pipeline</h3>
+          <div class="arch-diagram-wrap">
+            <svg viewBox="0 0 920 150" width="100%" class="arch-svg" role="img" aria-label="FIRELINE BLACKOUT architecture diagram">
+              <defs>
+                <linearGradient id="gFire" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF6B25"/><stop offset="100%" stop-color="#FF3030"/></linearGradient>
+                <linearGradient id="gCyan" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#35D5FF"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient>
+              </defs>
+              <g font-family="ui-monospace, monospace" font-size="11" text-anchor="middle">
+                <rect x="10" y="34" width="112" height="72" rx="10" fill="#0D131B" stroke="#35D5FF" stroke-width="1.5"/>
+                <text x="66" y="64" fill="#35D5FF" font-weight="700">01. CLEAN</text>
+                <text x="66" y="83" fill="#8B9BB4" font-size="9.5">Units · -999→NaN</text>
+                <path d="M122 70 L146 70" stroke="#35D5FF" stroke-width="2"/><polygon points="146,65 154,70 146,75" fill="#35D5FF"/>
+
+                <rect x="156" y="34" width="118" height="72" rx="10" fill="#0D131B" stroke="#FF3030" stroke-width="1.8"/>
+                <text x="215" y="64" fill="#FF6B25" font-weight="700">02. GATE</text>
+                <text x="215" y="83" fill="#8B9BB4" font-size="9.5">avail_step &lt;= t</text>
+                <path d="M274 70 L298 70" stroke="#FF6B25" stroke-width="2"/><polygon points="298,65 306,70 298,75" fill="#FF6B25"/>
+
+                <rect x="308" y="34" width="116" height="72" rx="10" fill="#0D131B" stroke="#FFB547" stroke-width="1.5"/>
+                <text x="366" y="64" fill="#FFB547" font-weight="700">03. TRUST</text>
+                <text x="366" y="83" fill="#8B9BB4" font-size="9.5">5-Factor Score</text>
+                <path d="M424 70 L448 70" stroke="#FFB547" stroke-width="2"/><polygon points="448,65 456,70 448,75" fill="#FFB547"/>
+
+                <rect x="458" y="34" width="118" height="72" rx="10" fill="#0D131B" stroke="#35D5FF" stroke-width="1.5"/>
+                <text x="517" y="64" fill="#35D5FF" font-weight="700">04. BELIEF</text>
+                <text x="517" y="83" fill="#8B9BB4" font-size="9.5">Bayesian Filter</text>
+                <path d="M576 70 L600 70" stroke="#35D5FF" stroke-width="2"/><polygon points="600,65 608,70 600,75" fill="#35D5FF"/>
+
+                <rect x="610" y="34" width="124" height="72" rx="10" fill="#0D131B" stroke="#FF6B25" stroke-width="1.8"/>
+                <text x="672" y="64" fill="#FF6B25" font-weight="700">05. FORECAST</text>
+                <text x="672" y="83" fill="#8B9BB4" font-size="9.5">CA MC + GBDT</text>
+                <path d="M734 70 L758 70" stroke="#10B981" stroke-width="2"/><polygon points="758,65 766,70 758,75" fill="#10B981"/>
+
+                <rect x="768" y="34" width="140" height="72" rx="10" fill="#0D131B" stroke="#10B981" stroke-width="1.8"/>
+                <text x="838" y="64" fill="#10B981" font-weight="700">06. CONTAIN</text>
+                <text x="838" y="83" fill="#8B9BB4" font-size="9.5">50-Seed Dispatch</text>
+              </g>
+            </svg>
+          </div>
+        </div>
         <div class="two-col">
           <div class="card tactical-card">
             <h3><span class="accent-bar cyan"></span> System Architecture &amp; Anti-Leakage Design</h3>
