@@ -51,6 +51,7 @@
   <!-- SUBTLE AMBIENT SMOKE & EMBERS LAYER (PRESERVED BEHIND DASHBOARD) -->
   <canvas id="cinema-bg-canvas" class="cinema-bg-canvas" aria-hidden="true"></canvas>
   <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+  <div id="cursor-halo" class="cursor-halo" aria-hidden="true"></div>
 
   <!-- SYNTHETIC DATA BANNER -->
   <div id="synthetic-banner" class="synthetic-banner hidden">
@@ -241,6 +242,22 @@
           </div>
 
           <div class="hero-side-stack">
+            <div class="card tactical-card holo-card">
+              <div class="card-head" style="margin-bottom:8px;">
+                <h3><span class="accent-bar cyan"></span> 3D Holographic Sector Globe</h3>
+                <span class="pill pill-cyan">DRAG TO ORBIT</span>
+              </div>
+              <canvas id="holo-globe-canvas" width="320" height="210" class="holo-globe-canvas"></canvas>
+              <div class="muted" style="font-size:10.5px;text-align:center;margin-top:6px;">
+                Projected 3D thermal telemetry from real <code>CAL01</code> grid · WebAudio ambience controls below
+              </div>
+              <div class="amb-mixer">
+                <button type="button" class="btn" id="amb-toggle-btn">🌿 Ambience: OFF</button>
+                <label class="amb-lbl">Wind <input type="range" id="amb-wind-vol" min="0" max="100" value="28" /></label>
+                <label class="amb-lbl">Space <input type="range" id="amb-space-vol" min="0" max="100" value="22" /></label>
+              </div>
+            </div>
+
             <div class="card tactical-card">
               <h3><span class="accent-bar cyan"></span> Environmental Conditions</h3>
               <div class="env-grid" id="ov-env-grid"></div>
@@ -1076,5 +1093,6 @@
   <script src="/static/upgrade.js"></script>
   <script src="/static/cinema.js"></script>
   <script src="/static/audio-library.js"></script>
+  <script src="/static/holo3d.js"></script>
 </body>
 </html>

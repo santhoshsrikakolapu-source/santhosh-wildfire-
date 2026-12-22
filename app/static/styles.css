@@ -960,6 +960,52 @@ body.reduce-motion .ripple-wave { display: none !important; }
   padding: 5px 8px; border-radius: 6px;
 }
 
+/* ================= 3D HOLOGRAPHIC GLOBE, VOLUMETRIC GLOW & CURSOR HALO ================= */
+.cursor-halo {
+  position: fixed; left: 0; top: 0; width: 220px; height: 220px;
+  border-radius: 50%; pointer-events: none; z-index: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(53,213,255,0.09) 0%, rgba(16,185,129,0.04) 45%, transparent 72%);
+  transition: opacity 0.25s ease;
+  opacity: 0;
+}
+body.has-pointer .cursor-halo { opacity: 1; }
+body.reduce-motion .cursor-halo { display: none !important; }
+
+.holo-card {
+  border-color: rgba(53,213,255,0.32);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.12), transparent 62%),
+    rgba(11,17,26,0.88);
+}
+.holo-globe-canvas {
+  width: 100%; height: auto; display: block; border-radius: 9px;
+  background: radial-gradient(circle at 50% 50%, rgba(16,42,67,0.55) 0%, rgba(6,10,18,0.95) 75%);
+  border: 1px solid rgba(53,213,255,0.22);
+  cursor: grab; touch-action: none;
+}
+.holo-globe-canvas:active { cursor: grabbing; }
+
+.amb-mixer {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border-subtle);
+}
+.amb-lbl {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+}
+.amb-lbl input[type="range"] { width: 54px; accent-color: #10B981; }
+
+/* Scroll-reveal entrance (non-blocking, progressive) */
+.card.scroll-reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22,1,0.36,1); }
+.card.scroll-reveal.is-visible { opacity: 1; transform: translateY(0); }
+body.reduce-motion .card.scroll-reveal { opacity: 1 !important; transform: none !important; }
+
+/* Subtle emerald forest rim on Wildlife cards */
+.forest-card {
+  box-shadow: 0 0 24px rgba(16,185,129,0.06);
+}
+
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: 1fr; }
