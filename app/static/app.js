@@ -1,128 +1,301 @@
-/* FIRELINE: BLACKOUT — Offline HTML/CSS/JS Frontend (Zero external dependencies) */
+/* FIRELINE: BLACKOUT — Cinematic Command Centre (100% Offline, Real Telemetry) */
 "use strict";
 
 const CHECKPOINTS = [18, 30, 42, 54, 66];
 const GRID_SIZE = 64;
 const SOURCE_COLORS = {
-  DRONE_A: "#10b981",
-  DRONE_B: "#f59e0b",
-  SAT_A: "#22d3ee",
-  GROUND_A: "#f472b6",
+  DRONE_A: "#10B981",
+  DRONE_B: "#FFB547",
+  SAT_A: "#35D5FF",
+  GROUND_A: "#FF6B25",
 };
-
 const PAGE_TITLES = {
-  overview: ["Overview", "Causal wildfire reconstruction, forecasting & containment dispatch"],
+  overview: ["Command Centre", "Live wildfire status, tactical intelligence & containment overview"],
   "data-quality": ["Data Quality", "Unit unification, sentinel handling, deduplication & weather leak audit"],
-  reliability: ["Sensor Reliability", "Causal multi-factor source scoring over time"],
-  "belief-truth": ["Belief vs Truth (CAL01)", "Out-of-fold Bayesian state belief, entropy & ground truth"],
-  forecast: ["Forecast Explorer", "30-min and 60-min calibrated wildfire spread probabilities"],
-  "live-sim": ["Live Simulation", "Animated unit dispatch, suppression & cooldown timers"],
+  reliability: ["Sensor Reliability", "Causal multi-factor source scoring & radar profile over time"],
+  "belief-truth": ["Belief vs Truth (CAL01)", "Split-screen Bayesian reconstruction vs ground truth"],
+  forecast: ["Forecast Explorer", "30-min & 60-min calibrated wildfire spread probabilities"],
+  "live-sim": ["Live Simulation", "Multi-agent containment replay, trajectories & cooldown timers"],
   compare: ["Baseline vs Optimised", "Paired 50-seed evaluation from identical initial conditions"],
   metrics: ["Metrics Dashboard", "Leave-one-checkpoint-out Brier, AUC, Log Loss & calibration"],
-  method: ["Method", "Architecture, anti-leakage guarantees, assumptions & limitations"],
+  method: ["Method & Exports", "Architecture, anti-leakage guarantees, limitations & blind CSVs"],
 };
 
 const state = {
-  overview: null,
-  dq: null,
-  reliability: null,
-  metrics: null,
-  containment: null,
-  terrain: null,
+  overview: null, dq: null, reliability: null, metrics: null, containment: null, terrain: null,
   gridCache: {},
-  simTimer: null,
-  simPlaying: false,
-  simStep: 0,
-  cmpTimer: null,
-  cmpPlaying: false,
-  cmpStep: 0,
+  heroLayer: "fire",
+  simTimer: null, simPlaying: false, simStep: 0,
+  cmpTimer: null, cmpPlaying: false, cmpStep: 0,
+  landingRAF: null, landingActive: true,
+  soundEnabled: false, audioCtx: null,
 };
 
 const $ = (id) => document.getElementById(id);
 
+/* ================= OPTIONAL WEBAUDIO SOUND ENGINE (OFF BY DEFAULT) ================= */
+function playTone(freq = 520, dur = 0.055, type = "sine", vol = 0.035) {
+  if (!state.soundEnabled) return;
+  try {
+    if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = state.audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch (_) {}
+}
+
+function toast(msg, kind = "info") {
+  const box = $("toast-container");
+  if (!box) return;
+  const el = document.createElement("div");
+  el.className = "toast" + (kind === "fire" ? " fire" : "");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.3s ease"; setTimeout(() => el.remove(), 320); }, 2600);
+}
+
+/* ================= LIGHTWEIGHT CINEMATIC LANDING CANVAS ================= */
+function startLandingFX() {
+  const canvas = $("landing-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const embers = Array.from({ length: 58 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 0.9 + Math.random() * 2.2,
+    vy: 0.0006 + Math.random() * 0.0018,
+    vx: (Math.random() - 0.5) * 0.0009,
+    a: 0.25 + Math.random() * 0.65,
+    hue: Math.random() < 0.6 ? "#FF6B25" : "#FFB547",
+  }));
+  const smokes = Array.from({ length: 10 }, () => ({
+    x: Math.random(), y: 0.15 + Math.random() * 0.85,
+    r: 90 + Math.random() * 140,
+    vx: 0.00018 + Math.random() * 0.00028,
+    a: 0.03 + Math.random() * 0.04,
+  }));
+  let angle = 0;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function frame() {
+    if (!state.landingActive) return;
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle dark base + fire horizon glow
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.72, 20, W * 0.5, H * 0.55, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, "rgba(255, 107, 37, 0.18)");
+    bg.addColorStop(0.45, "rgba(17, 24, 32, 0.95)");
+    bg.addColorStop(1, "#080B10");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Animated coordinate grid
+    ctx.strokeStyle = "rgba(53, 213, 255, 0.065)";
+    ctx.lineWidth = 1;
+    const step = 64;
+    const drift = (angle * 8) % step;
+    for (let x = -step; x < W + step; x += step) {
+      ctx.beginPath(); ctx.moveTo(x + drift, 0); ctx.lineTo(x + drift, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Radar sweep
+    const cx = W * 0.5, cy = H * 0.5;
+    const rad = Math.min(W, H) * 0.42;
+    ctx.strokeStyle = "rgba(53, 213, 255, 0.14)";
+    [0.35, 0.65, 1].forEach((f) => { ctx.beginPath(); ctx.arc(cx, cy, rad * f, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    const sweep = ctx.createLinearGradient(0, 0, rad, 0);
+    sweep.addColorStop(0, "rgba(53,213,255,0.20)");
+    sweep.addColorStop(1, "rgba(53,213,255,0.01)");
+    ctx.fillStyle = sweep;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, -0.28, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(53,213,255,0.45)";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rad, 0); ctx.stroke();
+    ctx.restore();
+
+    // Slowly moving atmospheric smoke
+    smokes.forEach((s) => {
+      s.x += s.vx; if (s.x > 1.2) s.x = -0.2;
+      const g = ctx.createRadialGradient(s.x * W, s.y * H, 10, s.x * W, s.y * H, s.r);
+      g.addColorStop(0, `rgba(255,107,37,${s.a})`);
+      g.addColorStop(1, "rgba(8,11,16,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Floating glowing embers
+    embers.forEach((e) => {
+      e.y -= e.vy; e.x += e.vx + Math.sin(angle * 2 + e.y * 12) * 0.00025;
+      if (e.y < -0.05) { e.y = 1.05; e.x = Math.random(); }
+      ctx.globalAlpha = e.a;
+      ctx.fillStyle = e.hue;
+      ctx.beginPath(); ctx.arc(e.x * W, e.y * H, e.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    angle += 0.0085;
+    state.landingRAF = requestAnimationFrame(frame);
+  }
+  state.landingRAF = requestAnimationFrame(frame);
+}
+
+function dismissLanding() {
+  state.landingActive = false;
+  if (state.landingRAF) cancelAnimationFrame(state.landingRAF);
+  const ov = $("landing-overlay");
+  if (ov) ov.classList.add("exiting");
+  playTone(620, 0.09, "triangle", 0.04);
+  toast("Command Centre online — causal telemetry verified.");
+}
+
+/* ================= DATA & HELPERS ================= */
 async function fetchJson(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} on ${url}`);
   return res.json();
 }
-
 async function loadGrid(scen, step) {
   const key = `${scen}_${step}`;
-  if (!state.gridCache[key]) {
-    state.gridCache[key] = await fetchJson(`/api/grid/${scen}/${step}`);
-  }
+  if (!state.gridCache[key]) state.gridCache[key] = await fetchJson(`/api/grid/${scen}/${step}`);
   return state.gridCache[key];
+}
+
+function animateCounter(el, target, suffix = "", decimals = 0, duration = 650) {
+  if (!el || isNaN(target)) return;
+  const start = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = (target * eased).toFixed(decimals) + suffix;
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = Number(target).toFixed(decimals) + suffix;
+  };
+  requestAnimationFrame(step);
 }
 
 function showTooltip(evt, html) {
   const tip = $("tooltip");
   tip.innerHTML = html;
   tip.classList.remove("hidden");
-  tip.style.left = Math.min(window.innerWidth - 250, evt.clientX + 12) + "px";
-  tip.style.top = Math.min(window.innerHeight - 120, evt.clientY + 12) + "px";
+  tip.style.left = Math.min(window.innerWidth - 265, evt.clientX + 14) + "px";
+  tip.style.top = Math.min(window.innerHeight - 120, evt.clientY + 14) + "px";
 }
 function hideTooltip() { $("tooltip").classList.add("hidden"); }
 
+/* ================= COLORMAPS ================= */
 function fireColor(v) {
   const x = Math.max(0, Math.min(1, v));
-  if (x < 0.01) return [20, 26, 38];
-  if (x < 0.35) {
-    const t = x / 0.35;
-    return [20 + t * 160, 26 + t * 57, 38 - t * 29];
-  }
-  if (x < 0.7) {
-    const t = (x - 0.35) / 0.35;
-    return [180 + t * 59, 83 - t * 15, 9 + t * 59];
-  }
-  const t = (x - 0.7) / 0.3;
-  return [239 + t * 14, 68 + t * 156, 68 + t * 3];
+  if (x < 0.015) return [12, 17, 25];
+  if (x < 0.35) { const t = x / 0.35; return [12 + t * 175, 17 + t * 65, 25 - t * 10]; }
+  if (x < 0.72) { const t = (x - 0.35) / 0.37; return [187 + t * 68, 82 + t * 25, 15 + t * 22]; }
+  const t = (x - 0.72) / 0.28;
+  return [255, 107 + t * 112, 37 + t * 48];
 }
-
 function cyanColor(v) {
   const x = Math.max(0, Math.min(1, v));
-  if (x < 0.01) return [18, 24, 36];
-  return [18 + x * 210, 24 + x * 218, 36 + x * 219];
+  if (x < 0.015) return [12, 17, 25];
+  return [12 + x * 41, 17 + x * 196, 25 + x * 230];
+}
+function elevColor(v, minV, maxV) {
+  const x = Math.max(0, Math.min(1, (v - minV) / Math.max(maxV - minV, 1)));
+  return [18 + x * 200, 44 + x * 165, 76 + (1 - x) * 60];
+}
+function fuelColor(v) {
+  const x = Math.max(0, Math.min(1, v));
+  return [18 + x * 90, 32 + x * 185, 28 + x * 45];
+}
+
+function drawRiskContours(ctx, values, w, h, thresh = 0.35, color = "rgba(53,213,255,0.85)") {
+  const cw = w / GRID_SIZE, ch = h / GRID_SIZE;
+  ctx.fillStyle = color;
+  for (let r = 1; r < GRID_SIZE - 1; r++) {
+    for (let c = 1; c < GRID_SIZE - 1; c++) {
+      const idx = r * GRID_SIZE + c;
+      if (values[idx] >= thresh) {
+        if (values[idx - 1] < thresh || values[idx + 1] < thresh || values[idx - GRID_SIZE] < thresh || values[idx + GRID_SIZE] < thresh) {
+          ctx.fillRect(c * cw, r * ch, Math.max(1.5, cw * 0.45), Math.max(1.5, ch * 0.45));
+        }
+      }
+    }
+  }
+}
+
+function drawWindField(ctx, wind, w, h) {
+  if (!wind) return;
+  const rad = (wind.wind_dir_deg * Math.PI) / 180;
+  const dx = Math.sin(rad), dy = -Math.cos(rad);
+  ctx.strokeStyle = "rgba(53,213,255,0.42)";
+  ctx.lineWidth = 1.2;
+  for (let gx = 48; gx < w - 20; gx += 64) {
+    for (let gy = 48; gy < h - 20; gy += 64) {
+      ctx.beginPath();
+      ctx.moveTo(gx - dx * 9, gy - dy * 9);
+      ctx.lineTo(gx + dx * 9, gy + dy * 9);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(53,213,255,0.7)";
+      ctx.beginPath(); ctx.arc(gx + dx * 9, gy + dy * 9, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
 }
 
 function drawGridHeatmap(canvas, values, opts = {}) {
   if (!canvas || !values) return;
   const ctx = canvas.getContext("2d");
-  const w = canvas.width;
-  const h = canvas.height;
-  const cw = w / GRID_SIZE;
-  const ch = h / GRID_SIZE;
+  const w = canvas.width, h = canvas.height;
+  const cw = w / GRID_SIZE, ch = h / GRID_SIZE;
   const burnable = state.terrain ? state.terrain.burnable : null;
   const mode = opts.mode || "fire";
+
+  let minV = 0, maxV = 1;
+  if (mode === "elevation") { minV = Math.min(...values); maxV = Math.max(...values); }
 
   ctx.clearRect(0, 0, w, h);
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
       const idx = r * GRID_SIZE + c;
       if (burnable && burnable[idx] === 0) {
-        ctx.fillStyle = "#1d4ed8";
+        ctx.fillStyle = "#16356b";
       } else if (mode === "truth") {
         const tv = values[idx];
-        ctx.fillStyle = tv === 2 ? "#ef4444" : tv === 1 ? "#78716c" : "#141a26";
+        ctx.fillStyle = tv === 2 ? "#FF3030" : tv === 1 ? "#6b7280" : "#0D131B";
       } else {
-        const col = mode === "cyan" ? cyanColor(values[idx]) : fireColor(values[idx]);
+        const col = mode === "cyan" ? cyanColor(values[idx])
+          : mode === "elevation" ? elevColor(values[idx], minV, maxV)
+          : mode === "fuel" ? fuelColor(values[idx])
+          : fireColor(values[idx]);
         ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
       }
       ctx.fillRect(Math.floor(c * cw), Math.floor(r * ch), Math.ceil(cw), Math.ceil(ch));
     }
   }
 
-  // Optional wind arrow overlay
-  if (opts.wind) {
-    const cx = w - 36, cy = 36, rad = (opts.wind.wind_dir_deg * Math.PI) / 180;
-    const dx = Math.sin(rad) * 18, dy = -Math.cos(rad) * 18;
-    ctx.save();
-    ctx.fillStyle = "rgba(11,14,20,0.75)";
-    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(cx - dx * 0.6, cy - dy * 0.6); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
-    ctx.fillStyle = "#22d3ee";
-    ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+  if (opts.contours) drawRiskContours(ctx, values, w, h, 0.35, "rgba(255,181,71,0.88)");
+  if (opts.windField && opts.wind) drawWindField(ctx, opts.wind, w, h);
+  if (opts.units) {
+    opts.units.forEach((u) => {
+      const ux = (u.col + 0.5) * cw, uy = (u.row + 0.5) * ch;
+      ctx.beginPath(); ctx.arc(ux, uy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(53,213,255,0.22)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(ux, uy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#35D5FF"; ctx.fill();
+      ctx.strokeStyle = "#080B10"; ctx.lineWidth = 1.4; ctx.stroke();
+    });
   }
 
   canvas.onmousemove = (evt) => {
@@ -132,10 +305,8 @@ function drawGridHeatmap(canvas, values, opts = {}) {
     if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return hideTooltip();
     const idx = r * GRID_SIZE + c;
     const cid = "C" + String(idx).padStart(4, "0");
-    const val = values[idx];
-    const nb = burnable && burnable[idx] === 0 ? " (non-burnable)" : "";
-    const extra = opts.tooltipFn ? opts.tooltipFn(idx) : "";
-    showTooltip(evt, `<b>${cid}</b> [r${r}, c${c}]${nb}<br>value: ${Number(val).toFixed(3)}${extra}`);
+    const nb = burnable && burnable[idx] === 0 ? " <span style='color:#35D5FF'>(non-burnable)</span>" : "";
+    showTooltip(evt, `<b>${cid}</b> [r${r}, c${c}]${nb}<br>value: ${Number(values[idx]).toFixed(3)}`);
   };
   canvas.onmouseleave = hideTooltip;
 }
@@ -147,157 +318,276 @@ function drawSimFrame(canvas, frame) {
   const cw = w / GRID_SIZE, ch = h / GRID_SIZE;
   const burnable = state.terrain ? state.terrain.burnable : null;
 
-  ctx.fillStyle = "#111622";
+  ctx.fillStyle = "#0A0F17";
   ctx.fillRect(0, 0, w, h);
 
   if (burnable) {
-    ctx.fillStyle = "#1e3a8a";
+    ctx.fillStyle = "#16356b";
     for (let i = 0; i < burnable.length; i++) {
-      if (burnable[i] === 0) {
-        const r = (i / GRID_SIZE) | 0, c = i % GRID_SIZE;
-        ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
-      }
+      if (burnable[i] === 0) ctx.fillRect((i % GRID_SIZE) * cw, ((i / GRID_SIZE) | 0) * ch, Math.ceil(cw), Math.ceil(ch));
     }
   }
-
-  ctx.fillStyle = "#57534e";
+  ctx.fillStyle = "#4b5563";
   for (const idx of frame.burnt_cells || []) {
-    const r = (idx / GRID_SIZE) | 0, c = idx % GRID_SIZE;
-    ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+    ctx.fillRect((idx % GRID_SIZE) * cw, ((idx / GRID_SIZE) | 0) * ch, Math.ceil(cw), Math.ceil(ch));
   }
-  ctx.fillStyle = "#ef4444";
   for (const idx of frame.burning_cells || []) {
     const r = (idx / GRID_SIZE) | 0, c = idx % GRID_SIZE;
+    ctx.fillStyle = "#FF3030";
     ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+    ctx.fillStyle = "rgba(255,181,71,0.5)";
+    ctx.fillRect(c * cw + cw * 0.25, r * ch + ch * 0.25, cw * 0.5, ch * 0.5);
   }
 
-  // Draw units + target lines
   for (const u of frame.units || []) {
     const ux = (u.col + 0.5) * cw, uy = (u.row + 0.5) * ch;
     if (u.target_r !== null && u.target_c !== null) {
-      ctx.strokeStyle = "rgba(34,211,238,0.45)";
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(ux, uy);
+      ctx.strokeStyle = u.status === "cooldown" ? "rgba(255,181,71,0.38)" : "rgba(53,213,255,0.58)";
+      ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(ux, uy);
       ctx.lineTo((u.target_c + 0.5) * cw, (u.target_r + 0.5) * ch);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.stroke(); ctx.setLineDash([]);
     }
-    ctx.beginPath();
-    ctx.arc(ux, uy, 6, 0, Math.PI * 2);
-    ctx.fillStyle = u.status === "cooldown" ? "#f59e0b" : u.status === "depleted" ? "#64748b" : "#22d3ee";
-    ctx.fill();
-    ctx.strokeStyle = "#0b0e14";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    const baseCol = u.status === "cooldown" ? "#FFB547" : u.status === "depleted" ? "#64748b" : "#35D5FF";
+    ctx.beginPath(); ctx.arc(ux, uy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = u.status === "cooldown" ? "rgba(255,181,71,0.22)" : "rgba(53,213,255,0.22)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(ux, uy, 5.8, 0, Math.PI * 2);
+    ctx.fillStyle = baseCol; ctx.fill();
+    ctx.strokeStyle = "#080B10"; ctx.lineWidth = 1.6; ctx.stroke();
   }
 }
 
-/* ---------- PAGE RENDERERS ---------- */
+/* ================= PAGE RENDERERS ================= */
+async function renderHeroMap() {
+  const g = await loadGrid("CAL01", 30);
+  const canvas = $("canvas-hero-map");
+  const layer = state.heroLayer;
+  let vals = g.belief.p_affected, mode = "fire", barCls = "fire-bar", barTxt = ["0.0", "Low → Critical Intensity", "1.0"];
+  if (layer === "forecast") { vals = g.forecast.new_affected_6; barTxt = ["0%", "New Ignition Prob (+60m)", "100%"]; }
+  if (layer === "elevation") { vals = state.terrain.elevation_m; mode = "elevation"; barCls = "elev-bar"; barTxt = ["Low", "Terrain Elevation (m)", "High"]; }
+  if (layer === "fuel") { vals = state.terrain.fuel; mode = "fuel"; barCls = "fuel-bar"; barTxt = ["0.0", "Vegetation Fuel Load", "1.0"]; }
+  if (layer === "uncertainty") { vals = g.belief.uncertainty; mode = "cyan"; barCls = "cyan-bar"; barTxt = ["0.0", "Confident → Uncertain", "1.0"]; }
 
-function renderOverview() {
-  const o = state.overview;
-  const hm = o.headline_metrics;
-  $("overview-kpis").innerHTML = [
-    ["Data Mode", o.data_label, o.is_synthetic ? "Labeled synthetic dev CSVs" : "Real hackathon CSVs"],
-    ["+60m Forecast AUC", hm.new_affected_6_auc ?? "N/A", "CAL01 LOCO out-of-fold"],
-    ["+60m Brier Score", hm.new_affected_6_brier, "Calibrated probability error"],
-    ["Containment Gain", `${hm.containment_improvement_pct > 0 ? "+" : ""}${hm.containment_improvement_pct}%`, `95% CI [${hm.containment_ci_95[0]}%, ${hm.containment_ci_95[1]}%]`],
-    ["Paired W-T-L", hm.wins_ties_losses, "Optimised vs Nearest-Fire (50 seeds)"],
-    ["DQ Fixes Applied", o.dq_totals.unit_conversions + o.dq_totals.sentinels_replaced + o.dq_totals.duplicates_removed, "Units, -999, duplicates"],
-  ].map(([l, v, s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
+  const optUnits = $("hero-opt-units").checked ? state.containment.replay.optimised[0].units : null;
+  drawGridHeatmap(canvas, vals, {
+    mode,
+    wind: g.summary.weather_summary,
+    windField: $("hero-opt-wind").checked,
+    contours: $("hero-opt-risk").checked && (layer === "fire" || layer === "forecast"),
+    units: optUnits,
+  });
+  $("hero-hud-layer").textContent = "LAYER: " + layer.toUpperCase();
+  $("hero-hud-wind").textContent = `WIND: ${g.summary.weather_summary.wind_speed_ms} m/s @ ${g.summary.weather_summary.wind_dir_deg}°`;
+  const cb = $("hero-colorbar");
+  cb.className = "colorbar " + barCls;
+  cb.innerHTML = barTxt.map((t) => `<span>${t}</span>`).join("");
+}
+
+async function renderOverview() {
+  const o = state.overview, hm = o.headline_metrics, cmp = state.containment.comparison;
+  const g30 = await loadGrid("CAL01", 30);
+  const w = g30.summary.weather_summary;
+  const threat = g30.summary.expected_burning_cells > 20 ? "ELEVATED" : "MODERATE";
+  $("threat-pill").textContent = `THREAT: ${threat}`;
+  $("threat-pill").classList.remove("hidden");
+  $("ov-threat-title").textContent = `ACTIVE WILDFIRE MONITORING — THREAT ${threat} (CAL01)`;
+  $("ov-threat-sub").textContent = `Expected active burning: ${g30.summary.expected_burning_cells} cells · Affected: ${g30.summary.expected_affected_cells} ha · Wind ${w.wind_speed_ms} m/s @ ${w.wind_dir_deg}°`;
+
+  const kpis = [
+    ["+60m Forecast AUC", hm.new_affected_6_auc, "", 4, "CAL01 LOCO out-of-fold", "fire"],
+    ["+60m Brier Score", hm.new_affected_6_brier, "", 4, "Calibrated probability error", ""],
+    ["Containment Gain", hm.containment_improvement_pct, "%", 2, `95% CI [${hm.containment_ci_95[0]}%, ${hm.containment_ci_95[1]}%]`, "green"],
+    ["Burned Area (Opt)", state.containment.optimised.mean_burned_area_ha, " ha", 1, `vs ${state.containment.baseline.mean_burned_area_ha} ha baseline`, "fire"],
+    ["Active Units", state.terrain.resources.length, "", 0, "Autonomous containment fleet", ""],
+    ["Paired W-T-L", null, hm.wins_ties_losses, 0, "Optimised vs Nearest-Fire", "green"],
+  ];
+  $("overview-kpis").innerHTML = kpis.map(([l, v, s, d, sub, cls], i) =>
+    `<div class="kpi-card ${cls}"><div class="kpi-label">${l}</div><div class="kpi-value" id="ov-kpi-${i}">${v === null ? s : "0"}</div><div class="kpi-sub">${sub}</div></div>`
+  ).join("");
+  kpis.forEach(([, v, s, d], i) => { if (v !== null) animateCounter($("ov-kpi-" + i), v, s, d); });
+
+  $("ov-env-grid").innerHTML = [
+    ["WIND SPEED", `${w.wind_speed_ms} m/s`],
+    ["WIND BEARING", `${w.wind_dir_deg}°`],
+    ["TEMPERATURE", `${w.temp_c} °C`],
+    ["REL. HUMIDITY", `${w.rel_humidity_pct}%`],
+  ].map(([l, v]) => `<div class="env-tile"><div class="env-label">${l}</div><div class="env-val">${v}</div></div>`).join("");
+
+  const winPct = Math.round((cmp.wins / Math.max(state.containment.n_eval_seeds, 1)) * 100);
+  const resPct = Math.round((state.containment.optimised.mean_resources_used / 116) * 100);
+  $("ov-readiness").innerHTML = `
+    <div class="progress-row"><div class="progress-head"><span>Win Rate vs Baseline (50 Seeds)</span><strong>${winPct}%</strong></div><div class="progress-track"><div class="progress-fill green" style="width:${winPct}%"></div></div></div>
+    <div class="progress-row"><div class="progress-head"><span>Propagation Model AUC (+60m)</span><strong>${Math.round(hm.new_affected_6_auc * 100)}%</strong></div><div class="progress-track"><div class="progress-fill" style="width:${Math.round(hm.new_affected_6_auc * 100)}%"></div></div></div>
+    <div class="progress-row"><div class="progress-head"><span>Avg Fleet Resource Utilization</span><strong>${resPct}%</strong></div><div class="progress-track"><div class="progress-fill cyan" style="width:${resPct}%"></div></div></div>
+  `;
 
   $("overview-scenarios").innerHTML = `<table><thead><tr><th>Scenario</th><th>Role</th><th>Labelled</th><th>Ignition</th></tr></thead><tbody>` +
-    o.scenarios.map(s => `<tr><td><strong>${s.scenario_id}</strong></td><td>${s.role}</td><td>${s.labelled ? "Yes" : "No"}</td><td>${s.ignition_cell}</td></tr>`).join("") +
-    `</tbody></table>`;
-
-  $("overview-exports").innerHTML = o.exports.map(f => `<a class="btn primary" href="/api/exports/${f}" download>↓ ${f}</a>`).join("");
+    o.scenarios.map((s) => `<tr><td><strong>${s.scenario_id}</strong></td><td>${s.role}</td><td>${s.labelled ? "Yes" : "No"}</td><td><code>${s.ignition_cell}</code></td></tr>`).join("") + `</tbody></table>`;
+  $("overview-exports").innerHTML = o.exports.map((f) => `<a class="btn primary" href="/api/exports/${f}" download>↓ ${f}</a>`).join("");
+  await renderHeroMap();
 }
 
 function renderDataQuality() {
-  const dq = state.dq;
-  const t = dq.totals;
+  const dq = state.dq, t = dq.totals;
   $("dq-kpis").innerHTML = [
-    ["Sentinels (-999→NaN)", t.sentinels_replaced, "Replaced before unit conversion"],
-    ["Unit Conversions", t.unit_conversions, "pct→frac, km/h→m/s, ft→m"],
-    ["Wind Wrapped (mod 360)", t.wind_dir_wrapped, "Normalized to [0, 360)"],
-    ["Duplicates Removed", t.duplicates_removed, "Cells + thermal/weather packets"],
-    ["Deferred Thermal NaN", t.deferred_missing_thermal, "Imputed strictly post-gate"],
-  ].map(([l, v, s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
+    ["Sentinels (-999→NaN)", t.sentinels_replaced, "Replaced before unit conversion", "fire"],
+    ["Unit Conversions", t.unit_conversions, "pct→frac, km/h→m/s, ft→m", ""],
+    ["Wind Wrapped (mod 360)", t.wind_dir_wrapped, "Normalized to [0, 360)", ""],
+    ["Duplicates Removed", t.duplicates_removed, "Cells + thermal/weather packets", "green"],
+    ["Deferred Thermal NaN", t.deferred_missing_thermal, "Imputed strictly post-gate", ""],
+  ].map(([l, v, s, c]) => `<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
 
   const wa = dq.weather_reference_audit;
-  $("dq-weather-audit").innerHTML = `<h3>Reference Weather Leak Audit <span class="pill ${wa.safe_for_forecasting ? "pill-green" : "pill-red"}">${wa.safe_for_forecasting ? "SAFE" : "FUTURE VALUES BLOCKED"}</span></h3>
+  $("dq-weather-audit").innerHTML = `<h3><span class="accent-bar orange"></span> Reference Weather Leak Audit <span class="pill ${wa.safe_for_forecasting ? "pill-green" : "pill-red"}">${wa.safe_for_forecasting ? "SAFE" : "FUTURE VALUES BLOCKED"}</span></h3>
     <p class="muted" style="margin:0;">File: <code>${wa.file}</code> · Step range: <strong>${wa.min_step}–${wa.max_step}</strong> (earliest checkpoint: ${wa.earliest_checkpoint})<br>${wa.policy}</p>`;
 
   const rows = [];
   for (const [tbl, fix] of Object.entries(dq.fixes)) {
-    for (const [k, v] of Object.entries(fix)) {
-      rows.push(`<tr><td><code>${tbl}</code></td><td>${k}</td><td><strong>${v}</strong></td></tr>`);
-    }
+    for (const [k, v] of Object.entries(fix)) rows.push(`<tr><td><code>${tbl}</code></td><td>${k}</td><td><strong>${v}</strong></td></tr>`);
   }
   $("dq-fixes-table").innerHTML = `<table><thead><tr><th>Table</th><th>Metric</th><th>Count</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
-
   $("dq-files-table").innerHTML = `<table><thead><tr><th>File</th><th>Rows</th><th>Cols</th></tr></thead><tbody>` +
-    dq.files_loaded.map(f => `<tr><td><code>${f.file}</code></td><td>${f.rows}</td><td>${f.columns.length}</td></tr>`).join("") + `</tbody></table>`;
-  $("dq-notes").innerHTML = dq.notes.map(n => `<li>${n}</li>`).join("");
+    dq.files_loaded.map((f) => `<tr><td><code>${f.file}</code></td><td>${f.rows}</td><td>${f.columns.length}</td></tr>`).join("") + `</tbody></table>`;
+  $("dq-notes").innerHTML = dq.notes.map((n) => `<li>${n}</li>`).join("");
+}
+
+function drawReliabilityRadar(last) {
+  const canvas = $("rel-radar");
+  if (!canvas || !last) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2 + 6, R = Math.min(W, H) * 0.34;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
+  const axes = [
+    ["neighbour_agreement", "Neighbour"],
+    ["cross_source_agreement", "Cross-Src"],
+    ["physical_plausibility", "Physics"],
+    ["latency_score", "Latency"],
+    ["cal01_truth_score", "CAL01"],
+  ];
+  // Rings
+  ctx.strokeStyle = "rgba(53,213,255,0.16)"; ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75, 1].forEach((f) => {
+    ctx.beginPath();
+    axes.forEach((_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+      const x = cx + Math.cos(a) * R * f, y = cy + Math.sin(a) * R * f;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath(); ctx.stroke();
+  });
+  ctx.font = "10.5px ui-monospace, monospace"; ctx.fillStyle = "#8B9BB4"; ctx.textAlign = "center";
+  axes.forEach(([, lbl], i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
+    ctx.fillText(lbl, cx + Math.cos(a) * (R + 22), cy + Math.sin(a) * (R + 20) + 3);
+  });
+  // Source polygons
+  Object.keys(SOURCE_COLORS).forEach((src) => {
+    const d = last.sources[src];
+    if (!d) return;
+    ctx.strokeStyle = SOURCE_COLORS[src]; ctx.lineWidth = 2;
+    ctx.fillStyle = SOURCE_COLORS[src] + "22";
+    ctx.beginPath();
+    axes.forEach(([k], i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+      const r = R * (d[k] || 0);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
 }
 
 function renderReliability() {
   const scen = $("rel-scenario").value;
   const tl = state.reliability.timelines[scen] || [];
-  const canvas = $("rel-chart");
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  const pad = { l: 48, r: 20, t: 20, b: 36 };
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#0f131b"; ctx.fillRect(0, 0, W, H);
+  const last = tl[tl.length - 1];
+  const srcs = Object.keys(SOURCE_COLORS);
 
-  // Grid lines
-  ctx.strokeStyle = "#202a3d"; ctx.lineWidth = 1;
-  ctx.font = "11px ui-monospace, monospace"; ctx.fillStyle = "#8b99b2";
+  if (last) {
+    $("rel-status-cards").innerHTML = srcs.map((s) => {
+      const d = last.sources[s];
+      return `<div class="kpi-card"><div class="kpi-label"><span class="pulse-dot cyan" style="background:${SOURCE_COLORS[s]};margin-right:6px;"></span>${s}</div><div class="kpi-value" style="color:${SOURCE_COLORS[s]}">${(d.reliability * 100).toFixed(1)}%</div><div class="kpi-sub">Latency: ${d.mean_latency_steps} steps · ${d.packet_count} pkts</div></div>`;
+    }).join("");
+  }
+
+  const canvas = $("rel-chart"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, pad = { l: 44, r: 18, t: 20, b: 34 };
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(53,213,255,0.10)"; ctx.lineWidth = 1;
+  ctx.font = "11px ui-monospace, monospace"; ctx.fillStyle = "#8B9BB4";
   for (let y = 0; y <= 1.01; y += 0.2) {
     const py = pad.t + (1 - y) * (H - pad.t - pad.b);
     ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
-    ctx.fillText(y.toFixed(1), 10, py + 4);
+    ctx.fillText(y.toFixed(1), 8, py + 4);
   }
-  const steps = tl.map(d => d.step);
+  const steps = tl.map((d) => d.step);
   const xPos = (i) => pad.l + (i / Math.max(steps.length - 1, 1)) * (W - pad.l - pad.r);
   steps.forEach((s, i) => ctx.fillText("t" + s, xPos(i) - 8, H - 12));
 
-  const srcs = Object.keys(SOURCE_COLORS);
   for (const src of srcs) {
     ctx.strokeStyle = SOURCE_COLORS[src]; ctx.lineWidth = 2.5;
     ctx.beginPath();
     tl.forEach((pt, i) => {
       const val = pt.sources[src] ? pt.sources[src].reliability : 0.5;
       const px = xPos(i), py = pad.t + (1 - val) * (H - pad.t - pad.b);
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
     });
     ctx.stroke();
     tl.forEach((pt, i) => {
       const val = pt.sources[src] ? pt.sources[src].reliability : 0.5;
-      const px = xPos(i), py = pad.t + (1 - val) * (H - pad.t - pad.b);
       ctx.fillStyle = SOURCE_COLORS[src];
-      ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(xPos(i), pad.t + (1 - val) * (H - pad.t - pad.b), 3.4, 0, Math.PI * 2); ctx.fill();
     });
   }
+  $("rel-legend").innerHTML = srcs.map((s) => `<span class="leg"><i style="background:${SOURCE_COLORS[s]}"></i>${s}</span>`).join("");
+  drawReliabilityRadar(last);
 
-  $("rel-legend").innerHTML = srcs.map(s => `<span class="leg"><i style="background:${SOURCE_COLORS[s]}"></i>${s}</span>`).join("");
-
-  const last = tl[tl.length - 1];
   if (last) {
     $("rel-table").innerHTML = `<table><thead><tr><th>Source</th><th>Reliability</th><th>Neighbour</th><th>Cross-Src</th><th>Physics</th><th>Latency</th><th>CAL01 Truth</th><th>Avg Lat</th><th>Packets</th></tr></thead><tbody>` +
-      srcs.map(s => {
+      srcs.map((s) => {
         const d = last.sources[s];
         return `<tr><td><strong style="color:${SOURCE_COLORS[s]}">${s}</strong></td><td><strong>${d.reliability.toFixed(3)}</strong></td><td>${d.neighbour_agreement.toFixed(3)}</td><td>${d.cross_source_agreement.toFixed(3)}</td><td>${d.physical_plausibility.toFixed(3)}</td><td>${d.latency_score.toFixed(3)}</td><td>${d.cal01_truth_score.toFixed(3)}</td><td>${d.mean_latency_steps}</td><td>${d.packet_count}</td></tr>`;
       }).join("") + `</tbody></table>`;
   }
 }
 
+function drawSplitBeliefTruth(g, truthComp) {
+  const canvas = $("canvas-bt-split");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const cw = w / GRID_SIZE, ch = h / GRID_SIZE;
+  const splitX = Math.round((Number($("bt-split-slider").value) / 100) * w);
+  const burnable = state.terrain ? state.terrain.burnable : null;
+
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const idx = r * GRID_SIZE + c;
+      const px = c * cw, py = r * ch;
+      if (burnable && burnable[idx] === 0) {
+        ctx.fillStyle = "#16356b";
+      } else if (px < splitX) {
+        const col = fireColor(g.belief.p_affected[idx]);
+        ctx.fillStyle = `rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+      } else {
+        const tv = truthComp[idx];
+        ctx.fillStyle = tv === 2 ? "#FF3030" : tv === 1 ? "#6b7280" : "#0D131B";
+      }
+      ctx.fillRect(Math.floor(px), Math.floor(py), Math.ceil(cw), Math.ceil(ch));
+    }
+  }
+  ctx.strokeStyle = "#35D5FF"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+  ctx.fillStyle = "rgba(8,11,16,0.82)";
+  ctx.fillRect(8, 8, 128, 22); ctx.fillRect(w - 118, 8, 110, 22);
+  ctx.font = "bold 10px ui-monospace, monospace";
+  ctx.fillStyle = "#FFB547"; ctx.fillText("BAYESIAN BELIEF", 16, 22);
+  ctx.fillStyle = "#FF6B25"; ctx.fillText("CAL01 TRUTH", w - 108, 22);
+}
+
 async function renderBeliefTruth() {
-  const idx = Number($("bt-step").value);
-  const step = CHECKPOINTS[idx];
+  const step = CHECKPOINTS[Number($("bt-step").value)];
   $("bt-step-label").textContent = `t = ${step} (${step * 10} min)`;
   const g = await loadGrid("CAL01", step);
   const s = g.summary;
@@ -308,25 +598,22 @@ async function renderBeliefTruth() {
     <div>Observed Cells: <strong>${s.observed_cells}</strong></div>
     <div>Late Packets Replayed: <strong>${s.late_packets_replayed}</strong></div>
   `;
-  drawGridHeatmap($("canvas-bt-belief"), g.belief.p_affected, { mode: "fire", wind: s.weather_summary });
-  drawGridHeatmap($("canvas-bt-uncert"), g.belief.uncertainty, { mode: "cyan" });
   const truthComp = g.truth.affected_now.map((a, i) => g.truth.burning_now[i] === 1 ? 2 : (a === 1 ? 1 : 0));
+  drawSplitBeliefTruth(g, truthComp);
+  drawGridHeatmap($("canvas-bt-belief"), g.belief.p_affected, { mode: "fire", wind: s.weather_summary, windField: true });
+  drawGridHeatmap($("canvas-bt-uncert"), g.belief.uncertainty, { mode: "cyan" });
   drawGridHeatmap($("canvas-bt-truth"), truthComp, { mode: "truth" });
 }
 
 async function renderForecast() {
   const scen = $("fc-scenario").value;
   const step = CHECKPOINTS[Number($("fc-step").value)];
+  const showContours = $("fc-contours").checked;
   $("fc-step-label").textContent = `t = ${step} (${step * 10} min)`;
   const g = await loadGrid(scen, step);
   const badge = $("fc-oof-badge");
-  if (g.is_out_of_fold) {
-    badge.textContent = "OUT-OF-FOLD (NO IN-SAMPLE)";
-    badge.className = "pill pill-amber";
-  } else {
-    badge.textContent = "BLIND PREDICTION";
-    badge.className = "pill pill-cyan";
-  }
+  badge.textContent = g.is_out_of_fold ? "OUT-OF-FOLD (NO IN-SAMPLE)" : "BLIND PREDICTION";
+  badge.className = "pill " + (g.is_out_of_fold ? "pill-amber" : "pill-cyan");
   const w = g.summary.weather_summary;
   $("fc-weather-strip").innerHTML = `
     <div>Gated Wind: <strong>${w.wind_speed_ms} m/s @ ${w.wind_dir_deg}°</strong></div>
@@ -334,8 +621,8 @@ async function renderForecast() {
     <div>RH: <strong>${w.rel_humidity_pct}%</strong></div>
     <div>Late Packets Replayed: <strong>${g.summary.late_packets_replayed}</strong></div>
   `;
-  drawGridHeatmap($("canvas-fc-3"), g.forecast.new_affected_3, { mode: "fire", wind: w });
-  drawGridHeatmap($("canvas-fc-6"), g.forecast.new_affected_6, { mode: "fire", wind: w });
+  drawGridHeatmap($("canvas-fc-3"), g.forecast.new_affected_3, { mode: "fire", wind: w, windField: true, contours: showContours });
+  drawGridHeatmap($("canvas-fc-6"), g.forecast.new_affected_6, { mode: "fire", wind: w, windField: true, contours: showContours });
   drawGridHeatmap($("canvas-fc-burn"), g.forecast.burning_now, { mode: "fire" });
   drawGridHeatmap($("canvas-fc-aff"), g.forecast.affected_now, { mode: "fire" });
 }
@@ -347,17 +634,24 @@ function renderLiveSimFrame() {
   $("sim-scrubber").max = String(maxStep);
   state.simStep = Math.max(0, Math.min(maxStep, state.simStep));
   $("sim-scrubber").value = String(state.simStep);
-  $("sim-step-label").textContent = `${state.simStep} / ${maxStep}`;
+  $("sim-step-label").textContent = `Step ${state.simStep} / ${maxStep} (${state.simStep * 10} min)`;
+  $("sim-progress-fill").style.width = `${Math.round((state.simStep / Math.max(maxStep, 1)) * 100)}%`;
   const f = frames[state.simStep];
   drawSimFrame($("canvas-sim-live"), f);
-  $("sim-stats").innerHTML = `<div>Burning: <strong>${f.burning_count}</strong></div><div>Affected: <strong>${f.affected_count} ha</strong></div><div>Seed: <strong>${state.containment.replay.seed}</strong></div>`;
-  $("sim-units-list").innerHTML = f.units.map(u => {
+  $("sim-stats").innerHTML = `<div>Active Burning: <strong style="color:#FF6B25">${f.burning_count}</strong></div><div>Affected Area: <strong>${f.affected_count} ha</strong></div><div>Seed: <strong>${state.containment.replay.seed}</strong></div>`;
+  $("sim-units-list").innerHTML = f.units.map((u) => {
     const pct = Math.round((u.remaining / Math.max(u.capacity, 1)) * 100);
     const pillCls = u.status === "cooldown" ? "pill-amber" : u.status === "depleted" ? "pill-red" : "pill-cyan";
-    return `<div class="unit-row">
-      <div class="unit-head"><strong>${u.name}</strong><span class="pill ${pillCls}">${u.status.toUpperCase()}${u.cooldown_left > 0 ? " (" + u.cooldown_left + ")" : ""}</span></div>
+    const rowCls = u.status === "cooldown" ? "cooldown" : u.status === "depleted" ? "" : "active";
+    const zone = u.target_r !== null ? `r${u.target_r}, c${u.target_c}` : "STANDBY";
+    return `<div class="unit-row ${rowCls}">
+      <div class="unit-head"><div><span class="unit-id-tag">${u.unit_id}</span><strong>${u.name}</strong></div><span class="pill ${pillCls}">${u.status.toUpperCase()}${u.cooldown_left > 0 ? " · CD " + u.cooldown_left : ""}</span></div>
       <div class="unit-bar-bg"><div class="unit-bar-fill" style="width:${pct}%"></div></div>
-      <div class="muted" style="margin-top:4px;display:flex;justify-content:space-between;"><span>Cap: ${u.remaining}/${u.capacity}</span><span>Pos: (${u.row.toFixed(1)}, ${u.col.toFixed(1)})</span></div>
+      <div class="unit-meta">
+        <div>POS <strong>${u.row.toFixed(1)}, ${u.col.toFixed(1)}</strong></div>
+        <div>CAP <strong>${u.remaining}/${u.capacity}</strong></div>
+        <div>ZONE <strong>${zone}</strong></div>
+      </div>
     </div>`;
   }).join("");
 }
@@ -365,71 +659,60 @@ function renderLiveSimFrame() {
 function toggleSimPlay() {
   state.simPlaying = !state.simPlaying;
   $("sim-play-btn").textContent = state.simPlaying ? "⏸ Pause" : "▶ Play";
+  playTone(state.simPlaying ? 680 : 420, 0.06, "sine");
   if (state.simPlaying) {
+    toast("Simulation replay running", "fire");
     const tick = () => {
       if (!state.simPlaying) return;
       const frames = state.containment.replay[$("sim-policy").value];
-      if (state.simStep < frames.length - 1) {
-        state.simStep++;
-        renderLiveSimFrame();
-      } else {
-        state.simPlaying = false;
-        $("sim-play-btn").textContent = "▶ Play";
-        return;
-      }
-      const speed = Number($("sim-speed").value);
-      state.simTimer = setTimeout(tick, Math.max(80, 420 / speed));
+      if (state.simStep < frames.length - 1) { state.simStep++; renderLiveSimFrame(); }
+      else { state.simPlaying = false; $("sim-play-btn").textContent = "▶ Play"; toast("Containment replay complete."); return; }
+      state.simTimer = setTimeout(tick, Math.max(70, 380 / Number($("sim-speed").value)));
     };
     tick();
-  } else {
-    clearTimeout(state.simTimer);
-  }
+  } else { clearTimeout(state.simTimer); }
 }
 
 function renderCompareStatic() {
-  const c = state.containment;
-  const cmp = c.comparison;
+  const c = state.containment, cmp = c.comparison;
   $("cmp-kpis").innerHTML = [
-    ["Mean Burned Reduction", `${cmp.mean_pct_improvement > 0 ? "+" : ""}${cmp.mean_pct_improvement}%`, `95% CI [${cmp.ci_95_low}%, ${cmp.ci_95_high}%]`],
-    ["Median Improvement", `${cmp.median_pct_improvement > 0 ? "+" : ""}${cmp.median_pct_improvement}%`, `${c.n_eval_seeds} paired seeds`],
-    ["Wins / Ties / Losses", `${cmp.wins} / ${cmp.ties} / ${cmp.losses}`, "Optimised vs Baseline"],
-    ["Ablation (No Forecast)", `${cmp.ablation_vs_baseline_pct > 0 ? "+" : ""}${cmp.ablation_vs_baseline_pct}%`, `Spread penalty tuned: ${c.selected_spread_penalty}`],
-  ].map(([l, v, s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
+    ["Mean Burned Reduction", `${cmp.mean_pct_improvement > 0 ? "+" : ""}${cmp.mean_pct_improvement}%`, `95% CI [${cmp.ci_95_low}%, ${cmp.ci_95_high}%]`, "green"],
+    ["Median Improvement", `${cmp.median_pct_improvement > 0 ? "+" : ""}${cmp.median_pct_improvement}%`, `${c.n_eval_seeds} paired seeds`, ""],
+    ["Wins / Ties / Losses", `${cmp.wins} / ${cmp.ties} / ${cmp.losses}`, "Optimised vs Baseline", "fire"],
+    ["Ablation (No Forecast)", `${cmp.ablation_vs_baseline_pct > 0 ? "+" : ""}${cmp.ablation_vs_baseline_pct}%`, `Spread penalty tuned: ${c.selected_spread_penalty}`, ""],
+  ].map(([l, v, s, cls]) => `<div class="kpi-card ${cls}"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
 
-  $("cmp-table").innerHTML = `<table><thead><tr><th>Policy</th><th>Mean Area (ha)</th><th>Median (ha)</th><th>Containment (m)</th><th>Resources</th></tr></thead><tbody>
+  $("cmp-table").innerHTML = `<table><thead><tr><th>Policy</th><th>Mean Area (ha)</th><th>Median (ha)</th><th>Contain (m)</th><th>Resources</th></tr></thead><tbody>
     <tr><td>Baseline (Nearest)</td><td>${c.baseline.mean_burned_area_ha}</td><td>${c.baseline.median_burned_area_ha}</td><td>${c.baseline.mean_containment_min}</td><td>${c.baseline.mean_resources_used}</td></tr>
-    <tr><td><strong>Optimised (Forecast+Unc)</strong></td><td><strong>${c.optimised.mean_burned_area_ha}</strong></td><td><strong>${c.optimised.median_burned_area_ha}</strong></td><td><strong>${c.optimised.mean_containment_min}</strong></td><td><strong>${c.optimised.mean_resources_used}</strong></td></tr>
+    <tr><td><strong style="color:#6ee7b7">Optimised (Forecast+Unc)</strong></td><td><strong>${c.optimised.mean_burned_area_ha}</strong></td><td><strong>${c.optimised.median_burned_area_ha}</strong></td><td><strong>${c.optimised.mean_containment_min}</strong></td><td><strong>${c.optimised.mean_resources_used}</strong></td></tr>
     <tr><td>Ablation (No Forecast)</td><td>${c.ablation_no_forecast.mean_burned_area_ha}</td><td>${c.ablation_no_forecast.median_burned_area_ha}</td><td>${c.ablation_no_forecast.mean_containment_min}</td><td>${c.ablation_no_forecast.mean_resources_used}</td></tr>
   </tbody></table>`;
 
-  // Paired seeds chart
-  const canvas = $("cmp-chart");
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  const pad = { l: 42, r: 16, t: 16, b: 30 };
-  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#0f131b"; ctx.fillRect(0, 0, W, H);
+  const canvas = $("cmp-chart"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, pad = { l: 42, r: 16, t: 18, b: 30 };
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
   const samples = c.paired_seed_samples;
-  const maxY = Math.max(...samples.flatMap(s => [s.baseline_ha, s.optimised_ha])) * 1.08;
+  const maxY = Math.max(...samples.flatMap((s) => [s.baseline_ha, s.optimised_ha])) * 1.08;
   const xPos = (i) => pad.l + (i / Math.max(samples.length - 1, 1)) * (W - pad.l - pad.r);
   const yPos = (v) => pad.t + (1 - v / maxY) * (H - pad.t - pad.b);
 
-  ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.6; ctx.beginPath();
-  samples.forEach((s, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(s.baseline_ha)) : ctx.lineTo(xPos(i), yPos(s.baseline_ha)));
-  ctx.stroke();
+  ctx.strokeStyle = "rgba(53,213,255,0.1)";
+  for (let i = 0; i <= 4; i++) { const y = pad.t + (i / 4) * (H - pad.t - pad.b); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); }
 
-  ctx.strokeStyle = "#10b981"; ctx.lineWidth = 1.8; ctx.beginPath();
-  samples.forEach((s, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(s.optimised_ha)) : ctx.lineTo(xPos(i), yPos(s.optimised_ha)));
-  ctx.stroke();
+  ctx.strokeStyle = "#FF3030"; ctx.lineWidth = 1.7; ctx.beginPath();
+  samples.forEach((s, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(s.baseline_ha)) : ctx.lineTo(xPos(i), yPos(s.baseline_ha))); ctx.stroke();
 
-  ctx.fillStyle = "#8b99b2"; ctx.font = "11px ui-monospace, monospace";
+  ctx.strokeStyle = "#10B981"; ctx.lineWidth = 2; ctx.beginPath();
+  samples.forEach((s, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(s.optimised_ha)) : ctx.lineTo(xPos(i), yPos(s.optimised_ha))); ctx.stroke();
+
+  ctx.fillStyle = "#8B9BB4"; ctx.font = "10.5px ui-monospace, monospace";
   ctx.fillText(Math.round(maxY) + " ha", 4, pad.t + 10);
-  ctx.fillText("Red: Baseline   Green: Optimised", pad.l, H - 10);
+  ctx.fillText("Red: Baseline   Green: Optimised (50 paired seeds)", pad.l, H - 10);
   renderCompareFrame();
 }
 
 function renderCompareFrame() {
-  const bFrames = state.containment.replay.baseline;
-  const oFrames = state.containment.replay.optimised;
+  const bFrames = state.containment.replay.baseline, oFrames = state.containment.replay.optimised;
   const maxS = Math.max(bFrames.length, oFrames.length) - 1;
   state.cmpStep = Math.max(0, Math.min(maxS, state.cmpStep));
   const bf = bFrames[Math.min(state.cmpStep, bFrames.length - 1)];
@@ -448,46 +731,51 @@ function toggleComparePlay() {
     const tick = () => {
       if (!state.cmpPlaying) return;
       const maxS = Math.max(state.containment.replay.baseline.length, state.containment.replay.optimised.length) - 1;
-      if (state.cmpStep < maxS) {
-        state.cmpStep++;
-        renderCompareFrame();
-      } else {
-        state.cmpPlaying = false;
-        $("cmp-play-btn").textContent = "▶ Play Paired Replay";
-        return;
-      }
+      if (state.cmpStep < maxS) { state.cmpStep++; renderCompareFrame(); }
+      else { state.cmpPlaying = false; $("cmp-play-btn").textContent = "▶ Play Paired Replay"; return; }
       state.cmpTimer = setTimeout(tick, 220);
     };
     tick();
-  } else {
-    clearTimeout(state.cmpTimer);
-  }
+  } else { clearTimeout(state.cmpTimer); }
 }
 
 function drawCalibrationCurve(canvas, bins, label) {
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
-  const pad = { l: 44, r: 18, t: 18, b: 36 };
-  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#0f131b"; ctx.fillRect(0, 0, W, H);
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, pad = { l: 34, r: 12, t: 18, b: 30 };
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
   const px = (x) => pad.l + x * (W - pad.l - pad.r);
   const py = (y) => pad.t + (1 - y) * (H - pad.t - pad.b);
+  ctx.strokeStyle = "rgba(53,213,255,0.2)"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(1), py(1)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "#FF6B25"; ctx.lineWidth = 2.2; ctx.beginPath();
+  bins.forEach((b, i) => i === 0 ? ctx.moveTo(px(b.mean_pred), py(b.mean_true)) : ctx.lineTo(px(b.mean_pred), py(b.mean_true))); ctx.stroke();
+  bins.forEach((b) => { ctx.fillStyle = "#FFB547"; ctx.beginPath(); ctx.arc(px(b.mean_pred), py(b.mean_true), 3.6, 0, Math.PI * 2); ctx.fill(); });
+  ctx.fillStyle = "#8B9BB4"; ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText("1.0", 8, pad.t + 6); ctx.fillText("0.0", 8, H - pad.b);
+  ctx.fillText(label, pad.l + 46, H - 9);
+}
 
-  ctx.strokeStyle = "#334155"; ctx.setLineDash([4, 4]);
-  ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(1), py(1)); ctx.stroke();
-  ctx.setLineDash([]);
+function drawBrierBarChart(m) {
+  const canvas = $("metrics-bar-chart"); if (!canvas) return;
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height, pad = { l: 48, r: 14, t: 24, b: 44 };
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#090D13"; ctx.fillRect(0, 0, W, H);
+  const targets = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"];
+  const maxB = Math.max(...targets.flatMap((t) => [m.hybrid[t].brier, m.ca_only[t].brier, m.belief_only[t].brier])) * 1.18;
+  const grpW = (W - pad.l - pad.r) / targets.length;
+  const barW = Math.min(20, grpW * 0.24);
 
-  ctx.strokeStyle = "#f97316"; ctx.lineWidth = 2.4; ctx.beginPath();
-  bins.forEach((b, i) => i === 0 ? ctx.moveTo(px(b.mean_pred), py(b.mean_true)) : ctx.lineTo(px(b.mean_pred), py(b.mean_true)));
-  ctx.stroke();
-
-  bins.forEach(b => {
-    ctx.fillStyle = "#fde047";
-    ctx.beginPath(); ctx.arc(px(b.mean_pred), py(b.mean_true), 4, 0, Math.PI * 2); ctx.fill();
+  targets.forEach((t, i) => {
+    const gx = pad.l + i * grpW + grpW * 0.14;
+    [[m.hybrid[t].brier, "#FF6B25"], [m.ca_only[t].brier, "#35D5FF"], [m.belief_only[t].brier, "#64748b"]].forEach(([val, col], j) => {
+      const bh = (val / Math.max(maxB, 0.001)) * (H - pad.t - pad.b);
+      ctx.fillStyle = col;
+      ctx.fillRect(gx + j * (barW + 4), H - pad.b - bh, barW, bh);
+    });
+    ctx.fillStyle = "#8B9BB4"; ctx.font = "9.5px ui-monospace, monospace";
+    ctx.fillText(t.replace("new_affected_", "new_"), gx - 2, H - 24);
   });
-
-  ctx.fillStyle = "#8b99b2"; ctx.font = "11px ui-monospace, monospace";
-  ctx.fillText("1.0", 12, pad.t + 6); ctx.fillText("0.0", 12, H - pad.b);
-  ctx.fillText("Mean Predicted Prob (" + label + ")", pad.l + 40, H - 10);
+  ctx.fillStyle = "#8B9BB4"; ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText(maxB.toFixed(3), 4, pad.t + 6);
+  ctx.fillText("Orange: Hybrid   Cyan: CA-Only   Gray: Belief-Only", pad.l, H - 8);
 }
 
 function renderMetrics() {
@@ -495,24 +783,24 @@ function renderMetrics() {
   $("metrics-note").textContent = "Honest Validation Disclosure: " + m.validation_note;
   const targets = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"];
   $("metrics-table").innerHTML = `<table><thead><tr><th>Target</th><th>Hybrid Brier</th><th>CA-Only Brier</th><th>Belief-Only Brier</th><th>Hybrid AUC</th><th>CA-Only AUC</th><th>Hybrid LogLoss</th></tr></thead><tbody>` +
-    targets.map(t => {
+    targets.map((t) => {
       const h = m.hybrid[t], ca = m.ca_only[t], b = m.belief_only[t];
-      return `<tr><td><code>${t}</code></td><td><strong>${h.brier}</strong></td><td>${ca.brier}</td><td>${b.brier}</td><td><strong>${h.auc ?? "N/A"}</strong></td><td>${ca.auc ?? "N/A"}</td><td>${h.log_loss}</td></tr>`;
+      return `<tr><td><code>${t}</code></td><td><strong style="color:#FFB547">${h.brier}</strong></td><td>${ca.brier}</td><td>${b.brier}</td><td><strong style="color:#35D5FF">${h.auc ?? "N/A"}</strong></td><td>${ca.auc ?? "N/A"}</td><td>${h.log_loss}</td></tr>`;
     }).join("") + `</tbody></table>`;
-
+  drawBrierBarChart(m);
   drawCalibrationCurve($("cal-curve-3"), m.hybrid.new_affected_3.calibration_curve, "+30m");
   drawCalibrationCurve($("cal-curve-6"), m.hybrid.new_affected_6.calibration_curve, "+60m");
-
   $("metrics-per-cp").innerHTML = `<table><thead><tr><th>Held-out Step</th><th>burning_now AUC</th><th>affected_now AUC</th><th>new_affected_3 Brier / AUC</th><th>new_affected_6 Brier / AUC</th></tr></thead><tbody>` +
-    m.per_checkpoint.map(cp => {
+    m.per_checkpoint.map((cp) => {
       const x = cp.metrics;
       return `<tr><td><strong>t = ${cp.cutoff_step}</strong></td><td>${x.burning_now.auc ?? "N/A"}</td><td>${x.affected_now.auc ?? "N/A"}</td><td>${x.new_affected_3.brier} / ${x.new_affected_3.auc ?? "N/A"}</td><td>${x.new_affected_6.brier} / ${x.new_affected_6.auc ?? "N/A"}</td></tr>`;
     }).join("") + `</tbody></table>`;
 }
 
 function switchPage(pageId) {
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
-  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageId));
+  playTone(540, 0.04, "sine", 0.025);
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === pageId));
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + pageId));
   const [title, sub] = PAGE_TITLES[pageId] || ["FIRELINE", ""];
   $("page-title").textContent = title;
   $("page-subtitle").textContent = sub;
@@ -528,41 +816,56 @@ function switchPage(pageId) {
 }
 
 async function init() {
+  startLandingFX();
+  $("enter-cc-btn").addEventListener("click", dismissLanding);
+  $("skip-intro-btn").addEventListener("click", dismissLanding);
+  $("replay-intro-btn").addEventListener("click", () => {
+    state.landingActive = true;
+    $("landing-overlay").classList.remove("exiting");
+    startLandingFX();
+  });
+  $("sound-toggle-btn").addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    $("sound-toggle-btn").classList.toggle("on", state.soundEnabled);
+    $("sound-toggle-btn").setAttribute("aria-pressed", String(state.soundEnabled));
+    $("sound-icon").textContent = state.soundEnabled ? "🔊" : "🔇";
+    $("sound-label").textContent = state.soundEnabled ? "SFX ON" : "SFX OFF";
+    if (state.soundEnabled) playTone(660, 0.07, "triangle");
+    toast(state.soundEnabled ? "Command audio enabled" : "Command audio muted");
+  });
+
   try {
     const [overview, dq, reliability, metrics, containment, terrain] = await Promise.all([
-      fetchJson("/api/overview"),
-      fetchJson("/api/data-quality"),
-      fetchJson("/api/reliability"),
-      fetchJson("/api/metrics"),
-      fetchJson("/api/containment"),
-      fetchJson("/api/terrain"),
+      fetchJson("/api/overview"), fetchJson("/api/data-quality"), fetchJson("/api/reliability"),
+      fetchJson("/api/metrics"), fetchJson("/api/containment"), fetchJson("/api/terrain"),
     ]);
-    state.overview = overview;
-    state.dq = dq;
-    state.reliability = reliability;
-    state.metrics = metrics;
-    state.containment = containment;
-    state.terrain = terrain;
-
+    Object.assign(state, { overview, dq, reliability, metrics, containment, terrain });
     $("loading-overlay").classList.add("hidden");
+
     const pill = $("top-data-pill");
     if (overview.is_synthetic) {
       $("synthetic-banner").classList.remove("hidden");
-      pill.textContent = "SYNTHETIC DATA";
-      pill.className = "pill pill-amber";
+      pill.textContent = "SYNTHETIC DATA"; pill.className = "pill pill-amber";
     } else {
-      pill.textContent = "REAL DATA";
-      pill.className = "pill pill-green";
+      pill.textContent = "REAL DATA"; pill.className = "pill pill-green";
     }
 
-    renderOverview();
+    await renderOverview();
 
-    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchPage(btn.dataset.page)));
+    document.querySelectorAll(".nav-btn").forEach((btn) => btn.addEventListener("click", () => switchPage(btn.dataset.page)));
+    $("ov-launch-sim-btn").addEventListener("click", () => { switchPage("live-sim"); if (!state.simPlaying) toggleSimPlay(); });
     $("mobile-menu-btn").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+    document.querySelectorAll(".layer-pill").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll(".layer-pill").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); state.heroLayer = b.dataset.layer; playTone(600, 0.04); renderHeroMap();
+    }));
+    ["hero-opt-wind", "hero-opt-risk", "hero-opt-units"].forEach((id) => $(id).addEventListener("change", renderHeroMap));
     $("rel-scenario").addEventListener("change", renderReliability);
     $("bt-step").addEventListener("input", renderBeliefTruth);
+    $("bt-split-slider").addEventListener("input", renderBeliefTruth);
     $("fc-scenario").addEventListener("change", renderForecast);
     $("fc-step").addEventListener("input", renderForecast);
+    $("fc-contours").addEventListener("change", renderForecast);
     $("sim-play-btn").addEventListener("click", toggleSimPlay);
     $("sim-reset-btn").addEventListener("click", () => { state.simPlaying = false; clearTimeout(state.simTimer); $("sim-play-btn").textContent = "▶ Play"; state.simStep = 0; renderLiveSimFrame(); });
     $("sim-policy").addEventListener("change", () => { state.simStep = 0; renderLiveSimFrame(); });
@@ -572,7 +875,7 @@ async function init() {
   } catch (err) {
     $("loading-overlay").classList.add("hidden");
     $("error-box").classList.remove("hidden");
-    $("error-box").textContent = "Failed to load data: " + err.message;
+    $("error-box").textContent = "Failed to load command telemetry: " + err.message;
   }
 }
 
