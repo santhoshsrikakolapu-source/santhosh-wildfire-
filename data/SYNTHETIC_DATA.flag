@@ -1,0 +1,2 @@
+SYNTHETIC development data generated because no CSV files were present in the supplied zip.
+Replace CSV files in data/ and remove this flag file to switch to real hackathon data.

@@ -1,0 +1,7 @@
+unit_id,name,type,start_cell,speed_cells_per_step,capacity,cooldown_steps,effectiveness,data_origin
+UNIT_1,Engine Alpha,ground_engine,C1414,3.0,18,2,0.78,SYNTHETIC
+UNIT_2,Engine Bravo,ground_engine,C1450,3.0,18,2,0.78,SYNTHETIC
+UNIT_3,Hotshot Crew 1,hand_crew,C2612,2.2,22,1,0.7,SYNTHETIC
+UNIT_4,Hotshot Crew 2,hand_crew,C2652,2.2,22,1,0.7,SYNTHETIC
+UNIT_5,Helitack One,helicopter,C0832,6.5,12,3,0.9,SYNTHETIC
+UNIT_6,Dozer Rig,dozer,C3432,2.0,24,2,0.84,SYNTHETIC

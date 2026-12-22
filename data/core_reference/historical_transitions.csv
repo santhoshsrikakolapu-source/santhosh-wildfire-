@@ -1,0 +1,6 @@
+fuel_class,wind_bin,slope_bin,ignition_prob,burnout_steps,data_origin
+dense_forest,low,flat,0.14,6,SYNTHETIC
+dense_forest,high,steep,0.42,5,SYNTHETIC
+shrub_grass,low,flat,0.18,4,SYNTHETIC
+shrub_grass,high,steep,0.49,3,SYNTHETIC
+water_rock,any,any,0.0,0,SYNTHETIC

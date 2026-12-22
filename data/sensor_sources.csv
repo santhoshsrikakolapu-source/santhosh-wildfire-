@@ -1,0 +1,5 @@
+source_id,platform,nominal_latency_steps,nominal_noise,spatial_precision,notes,data_origin
+DRONE_A,Tactical UAV,1,0.07,high,"Fast local sweep, high reliability",SYNTHETIC
+DRONE_B,Relay UAV,3,0.11,medium,Comms blackout window simulated at steps 24-32,SYNTHETIC
+SAT_A,LEO Thermal Sat,4,0.16,coarse,"Wide coverage, higher latency & noise",SYNTHETIC
+GROUND_A,Field Beacon,0,0.05,high,"Sparse coverage, occasional drift/outlier at steps 40-48",SYNTHETIC

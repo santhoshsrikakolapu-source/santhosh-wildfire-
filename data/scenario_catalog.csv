@@ -1,0 +1,4 @@
+scenario_id,role,labelled,ignition_cell,grid_size,cell_size_m,step_minutes,data_origin
+CAL01,calibration,1,C2015,64,100.0,10,SYNTHETIC
+BLIND01,blind_eval,0,C2015,64,100.0,10,SYNTHETIC
+BLIND02,blind_eval,0,C2015,64,100.0,10,SYNTHETIC
