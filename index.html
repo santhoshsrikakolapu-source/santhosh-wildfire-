@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIRELINE: BLACKOUT — Offline Wildfire Intelligence</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="synthetic-banner" class="synthetic-banner hidden">
+    <span class="badge-pulse"></span>
+    <strong>SYNTHETIC DATA</strong> — Running on clearly labeled synthetic development CSVs matching the hackathon schema. Drop real CSVs into <code>data/</code> and remove <code>data/SYNTHETIC_DATA.flag</code> to switch.
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">FL</div>
+        <div>
+          <div class="brand-title">FIRELINE</div>
+          <div class="brand-sub">BLACKOUT // OFFLINE</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-btn active" data-page="overview">Overview</button>
+        <button class="nav-btn" data-page="data-quality">Data Quality</button>
+        <button class="nav-btn" data-page="reliability">Sensor Reliability</button>
+        <button class="nav-btn" data-page="belief-truth">Belief vs Truth</button>
+        <button class="nav-btn" data-page="forecast">Forecast Explorer</button>
+        <button class="nav-btn" data-page="live-sim">Live Simulation</button>
+        <button class="nav-btn" data-page="compare">Baseline vs Optimised</button>
+        <button class="nav-btn" data-page="metrics">Metrics Dashboard</button>
+        <button class="nav-btn" data-page="method">Method</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill"><span class="dot ok"></span> 100% Offline Mode</div>
+        <div class="meta-line">64×64 Grid · 100 m Cells · 10 min Steps</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p id="page-subtitle" class="subtitle">Causal wildfire reconstruction, forecasting &amp; containment dispatch</p>
+        </div>
+        <div class="topbar-badges">
+          <span class="pill" id="top-data-pill">LOADING...</span>
+          <span class="pill pill-cyan">NO FUTURE LEAK</span>
+        </div>
+      </header>
+
+      <div id="loading-overlay" class="loading-box">Loading precomputed results...</div>
+      <div id="error-box" class="error-box hidden"></div>
+
+      <!-- 1. OVERVIEW -->
+      <section id="page-overview" class="page active">
+        <div class="kpi-grid" id="overview-kpis"></div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Pipeline Status &amp; Architecture</h3>
+            <div class="pipeline-steps">
+              <div class="p-step"><span>01</span><div><strong>Data Cleaning</strong><small>Unit unification, -999→NaN, mod 360, dedup</small></div></div>
+              <div class="p-step"><span>02</span><div><strong>Strict Packet Gate</strong><small>Only <code>available_step &lt;= t</code> allowed</small></div></div>
+              <div class="p-step"><span>03</span><div><strong>Source Reliability</strong><small>Spatial, cross-source, physics, latency, CAL01</small></div></div>
+              <div class="p-step"><span>04</span><div><strong>Bayesian Reconstruction</strong><small>3-state belief, time decay, late replay</small></div></div>
+              <div class="p-step"><span>05</span><div><strong>Hybrid Forecast</strong><small>CA Monte Carlo + GBDT + inner-OOF isotonic</small></div></div>
+              <div class="p-step"><span>06</span><div><strong>Containment Optimiser</strong><small>50+ paired seeds vs nearest-fire baseline</small></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Scenarios &amp; Blind Exports</h3>
+            <div id="overview-scenarios"></div>
+            <div class="export-bar" id="overview-exports"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DATA QUALITY -->
+      <section id="page-data-quality" class="page">
+        <div class="kpi-grid" id="dq-kpis"></div>
+        <div class="card" id="dq-weather-audit"></div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Fixes by Table</h3>
+            <div id="dq-fixes-table"></div>
+          </div>
+          <div class="card">
+            <h3>Files Loaded &amp; Cleaning Notes</h3>
+            <div id="dq-files-table"></div>
+            <ul class="note-list" id="dq-notes"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SENSOR RELIABILITY -->
+      <section id="page-reliability" class="page">
+        <div class="controls-bar">
+          <label>Scenario:
+            <select id="rel-scenario">
+              <option value="CAL01">CAL01</option>
+              <option value="BLIND01">BLIND01</option>
+              <option value="BLIND02">BLIND02</option>
+            </select>
+          </label>
+          <span class="muted">Scores computed strictly from packets with <code>available_step &lt;= t</code></span>
+        </div>
+        <div class="card">
+          <h3>Composite Reliability Over Time</h3>
+          <canvas id="rel-chart" width="880" height="300" class="chart-canvas"></canvas>
+          <div class="legend-row" id="rel-legend"></div>
+        </div>
+        <div class="card">
+          <h3>Component Breakdown (Latest Step t=66)</h3>
+          <div id="rel-table"></div>
+        </div>
+      </section>
+
+      <!-- 4. BELIEF VS TRUTH (CAL01) -->
+      <section id="page-belief-truth" class="page">
+        <div class="controls-bar">
+          <label>Checkpoint Step:
+            <input type="range" id="bt-step" min="0" max="4" step="1" value="2" />
+            <strong id="bt-step-label">t = 42 (420 min)</strong>
+          </label>
+          <span class="pill pill-amber">OUT-OF-FOLD / CAUSAL ONLY</span>
+        </div>
+        <div class="card info-strip" id="bt-summary"></div>
+        <div class="three-col">
+          <div class="card map-card">
+            <h3>Bayesian Belief (p_affected)</h3>
+            <canvas id="canvas-bt-belief" width="320" height="320" class="grid-canvas"></canvas>
+            <div class="colorbar fire-bar"><span>0.0</span><span>Unburnt → Burning/Burnt</span><span>1.0</span></div>
+          </div>
+          <div class="card map-card">
+            <h3>Uncertainty (Entropy)</h3>
+            <canvas id="canvas-bt-uncert" width="320" height="320" class="grid-canvas"></canvas>
+            <div class="colorbar cyan-bar"><span>0.0</span><span>Confident → Uncertain</span><span>1.0</span></div>
+          </div>
+          <div class="card map-card">
+            <h3>CAL01 Ground Truth</h3>
+            <canvas id="canvas-bt-truth" width="320" height="320" class="grid-canvas"></canvas>
+            <div class="colorbar truth-bar"><span>Unburnt</span><span>Burnt</span><span>Burning</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FORECAST EXPLORER -->
+      <section id="page-forecast" class="page">
+        <div class="controls-bar">
+          <label>Scenario:
+            <select id="fc-scenario">
+              <option value="CAL01">CAL01 (OOF)</option>
+              <option value="BLIND01">BLIND01</option>
+              <option value="BLIND02">BLIND02</option>
+            </select>
+          </label>
+          <label>Checkpoint:
+            <input type="range" id="fc-step" min="0" max="4" step="1" value="1" />
+            <strong id="fc-step-label">t = 30 (300 min)</strong>
+          </label>
+          <span class="pill" id="fc-oof-badge">OUT-OF-FOLD</span>
+        </div>
+        <div class="card info-strip" id="fc-weather-strip"></div>
+        <div class="two-col">
+          <div class="card map-card">
+            <h3>30-Min Spread Forecast (<code>new_affected_3</code>)</h3>
+            <canvas id="canvas-fc-3" width="384" height="384" class="grid-canvas"></canvas>
+            <div class="colorbar fire-bar"><span>0%</span><span>New Ignition Prob (+30m)</span><span>100%</span></div>
+          </div>
+          <div class="card map-card">
+            <h3>60-Min Spread Forecast (<code>new_affected_6</code>)</h3>
+            <canvas id="canvas-fc-6" width="384" height="384" class="grid-canvas"></canvas>
+            <div class="colorbar fire-bar"><span>0%</span><span>New Ignition Prob (+60m)</span><span>100%</span></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card map-card">
+            <h3>Current Burning (<code>burning_now</code>)</h3>
+            <canvas id="canvas-fc-burn" width="320" height="320" class="grid-canvas"></canvas>
+          </div>
+          <div class="card map-card">
+            <h3>Current Affected (<code>affected_now</code>)</h3>
+            <canvas id="canvas-fc-aff" width="320" height="320" class="grid-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. LIVE SIMULATION -->
+      <section id="page-live-sim" class="page">
+        <div class="controls-bar">
+          <button class="btn primary" id="sim-play-btn">▶ Play</button>
+          <button class="btn" id="sim-reset-btn">↺ Reset</button>
+          <label>Speed:
+            <select id="sim-speed">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label>Policy:
+            <select id="sim-policy">
+              <option value="optimised" selected>Optimised (Forecast + Uncertainty)</option>
+              <option value="baseline">Baseline (Nearest Fire)</option>
+            </select>
+          </label>
+          <label>Step:
+            <input type="range" id="sim-scrubber" min="0" max="43" value="0" />
+            <strong id="sim-step-label">0</strong>
+          </label>
+        </div>
+        <div class="two-col sim-layout">
+          <div class="card map-card">
+            <h3>Live Containment Map</h3>
+            <canvas id="canvas-sim-live" width="448" height="448" class="grid-canvas"></canvas>
+            <div class="legend-row">
+              <span class="leg"><i style="background:#ef4444"></i>Burning</span>
+              <span class="leg"><i style="background:#57534e"></i>Burnt</span>
+              <span class="leg"><i style="background:#22d3ee"></i>Unit Active</span>
+              <span class="leg"><i style="background:#f59e0b"></i>Cooldown</span>
+              <span class="leg"><i style="background:#38bdf8"></i>Non-burnable</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Unit Status &amp; Cooldown Timers</h3>
+            <div id="sim-stats" class="info-strip" style="margin-bottom:12px;"></div>
+            <div id="sim-units-list" class="units-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. BASELINE VS OPTIMISED -->
+      <section id="page-compare" class="page">
+        <div class="controls-bar">
+          <button class="btn primary" id="cmp-play-btn">▶ Play Paired Replay</button>
+          <button class="btn" id="cmp-reset-btn">↺ Reset</button>
+          <strong id="cmp-step-label">Step 0</strong>
+          <span class="muted">Identical initial state &amp; random draws</span>
+        </div>
+        <div class="kpi-grid" id="cmp-kpis"></div>
+        <div class="two-col">
+          <div class="card map-card">
+            <h3>Baseline: Nearest Fire <span class="pill" id="cmp-base-area"></span></h3>
+            <canvas id="canvas-cmp-base" width="360" height="360" class="grid-canvas"></canvas>
+          </div>
+          <div class="card map-card">
+            <h3>Optimised: Forecast + Uncertainty <span class="pill pill-green" id="cmp-opt-area"></span></h3>
+            <canvas id="canvas-cmp-opt" width="360" height="360" class="grid-canvas"></canvas>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Paired Evaluation &amp; Ablation Summary</h3>
+            <div id="cmp-table"></div>
+          </div>
+          <div class="card">
+            <h3>Burned Area Across 50 Paired Seeds</h3>
+            <canvas id="cmp-chart" width="520" height="260" class="chart-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. METRICS DASHBOARD -->
+      <section id="page-metrics" class="page">
+        <div class="alert-box" id="metrics-note"></div>
+        <div class="card">
+          <h3>Model Comparison (CAL01 Leave-One-Checkpoint-Out OOF)</h3>
+          <div id="metrics-table"></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Calibration Curve: <code>new_affected_3</code> (+30 min)</h3>
+            <canvas id="cal-curve-3" width="460" height="290" class="chart-canvas"></canvas>
+          </div>
+          <div class="card">
+            <h3>Calibration Curve: <code>new_affected_6</code> (+60 min)</h3>
+            <canvas id="cal-curve-6" width="460" height="290" class="chart-canvas"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Per-Checkpoint Out-of-Fold Breakdown</h3>
+          <div id="metrics-per-cp"></div>
+        </div>
+      </section>
+
+      <!-- 9. METHOD -->
+      <section id="page-method" class="page">
+        <div class="two-col">
+          <div class="card">
+            <h3>System Architecture &amp; Anti-Leakage Design</h3>
+            <ul class="note-list">
+              <li><strong>Single Packet Gate:</strong> Every downstream stage reads packets exclusively through <code>get_gated_snapshot(scenario_id, cutoff_step)</code>, enforcing <code>available_step &lt;= t</code>.</li>
+              <li><strong>Post-Gate Imputation:</strong> Missing thermal readings (<code>-999 → NaN</code>) are imputed strictly after filtering so future packets cannot leak backward into medians.</li>
+              <li><strong>Weather Leak Audit:</strong> <code>core_reference/weather.csv</code> is audited for future timesteps; when present, forecasting uses only gated <code>weather_packets.csv</code>.</li>
+              <li><strong>Late-Packet Replay:</strong> Delayed packets that arrived by <code>t</code> are replayed chronologically at their original <code>event_step</code> with time-decay transition shift.</li>
+              <li><strong>Nested Calibration:</strong> Leave-one-checkpoint-out CV fits isotonic calibration strictly on inner out-of-fold predictions of training checkpoints — never on the held-out checkpoint.</li>
+              <li><strong>Monotonicity Invariants:</strong> Non-burnable cells receive probability 0; <code>affected_now &gt;= burning_now</code> and <code>new_affected_6 &gt;= new_affected_3</code>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Honest Limitations &amp; Assumptions</h3>
+            <ul class="note-list">
+              <li><strong>Single-Fire Optimism:</strong> All 5 labelled checkpoints come from <code>CAL01</code>. Leave-one-checkpoint-out scores are optimistic relative to unseen fires with different terrain or wind regimes.</li>
+              <li><strong>Synthetic Development Data:</strong> Because the provided zip contained no CSV files, clearly labeled <code>SYNTHETIC</code> data is generated matching the <code>PROMPT.md</code> schema.</li>
+              <li><strong>Containment Model:</strong> Paired 50-seed evaluation runs identical fire draws from a reconstructed belief state at step 30; tuning of the crowding penalty uses a separate set of 12 tuning seeds.</li>
+              <li><strong>Offline First:</strong> Plain HTML/CSS/JS with HTML5 Canvas rendering — zero external CDNs, fonts, or map tiles.</li>
+            </ul>
+            <div class="export-bar" style="margin-top:16px;">
+              <a class="btn primary" href="/api/exports/BLIND01_predictions.csv" download>Download BLIND01 CSV</a>
+              <a class="btn primary" href="/api/exports/BLIND02_predictions.csv" download>Download BLIND02 CSV</a>
+              <a class="btn" href="/api/exports/blind_predictions_all.csv" download>Combined CSV</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tooltip" class="tooltip hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

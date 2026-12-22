@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/static/(.*)", "destination": "/app/static/$1" },
+    { "source": "/api/overview", "destination": "/results/overview.json" },
+    { "source": "/api/data-quality", "destination": "/results/data_quality.json" },
+    { "source": "/api/reliability", "destination": "/results/reliability.json" },
+    { "source": "/api/metrics", "destination": "/results/metrics.json" },
+    { "source": "/api/containment", "destination": "/results/containment.json" },
+    { "source": "/api/terrain", "destination": "/results/terrain.json" },
+    { "source": "/api/grid/([^/]+)/([^/]+)", "destination": "/results/grids/$1_$2.json" },
+    { "source": "/api/exports/(.*)", "destination": "/results/exports/$1" }
+  ]
+}
