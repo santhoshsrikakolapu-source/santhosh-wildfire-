@@ -925,6 +925,41 @@ body.reduce-motion .ripple-wave { display: none !important; }
   .cinema-bg-canvas, .team-footer { display: none !important; }
 }
 
+/* ================= ANIMAL SOUND LIBRARY & GLOWING WAVEFORM ================= */
+.aud-playback-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 6px; gap: 8px; flex-wrap: wrap;
+}
+.sound-lib-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 11px;
+}
+.sound-card {
+  background: rgba(8, 13, 20, 0.84);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  border-radius: 10px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+}
+.sound-card:hover { border-color: rgba(53, 213, 255, 0.5); transform: translateY(-2px); }
+.sound-card.is-playing {
+  border-color: #10B981;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.28), 0 0 28px rgba(53, 213, 255, 0.14);
+}
+.sound-card.is-missing { border-color: rgba(148, 163, 184, 0.24); opacity: 0.92; }
+.sc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sc-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.sc-emoji { font-size: 20px; }
+.sc-type { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.sc-progress { width: 100%; accent-color: #10B981; cursor: pointer; }
+.sc-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sc-vol { width: 64px; accent-color: #35D5FF; }
+.sc-time { margin-left: auto; font-family: var(--mono); font-size: 10px; color: #7ee4ff; }
+.sc-unavail {
+  font-family: var(--mono); font-size: 10px; color: var(--amber);
+  background: rgba(255, 181, 71, 0.08); border: 1px solid rgba(255, 181, 71, 0.28);
+  padding: 5px 8px; border-radius: 6px;
+}
+
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: 1fr; }

@@ -17,12 +17,16 @@ To display real CC0/public-domain photographs in the **Wildlife & Rescue** one-c
 Recommended CC0 / public-domain sources: Wikimedia Commons (CC0 / Public Domain filter) or Pexels/Unsplash (verify license before bundling).
 
 ## Optional CC0 / Public-Domain Animal Audio Calls
-Synthesized tones are **never** presented as real animal calls. To add real bioacoustic clips, place CC0/public-domain WAV/MP3 files under `app/static/audio/`:
+Synthesized tones are **never** presented as real animal calls. The **Wildlife Animal Sound Library** plays genuine local WAV/MP3 files placed under `app/static/audio/` and clearly displays `UNAVAILABLE` if a file is absent:
 
-- `bird_call.mp3` — (slot ready)
-- `deer_call.mp3` — (slot ready)
-- `elephant_call.mp3` — (slot ready)
-- `monkey_call.mp3` — (slot ready)
+- `elephant_call.mp3` — Elephant trumpet / rumble (slot ready)
+- `deer_call.mp3` — Deer alarm bark / call (slot ready)
+- `tiger_call.mp3` — Tiger roar / territorial call (slot ready)
+- `leopard_call.mp3` — Leopard sawing call / growl (slot ready)
+- `bear_call.mp3` — Bear vocalisation / grunt (slot ready)
+- `monkey_call.mp3` — Monkey troop / alarm call (slot ready)
+- `wild_boar_call.mp3` — Wild boar grunt / snort (slot ready)
+- `bird_call.mp3` — Forest bird call (slot ready)
 
 ## Bundled Built-in Assets
 - Inline SVG wildlife silhouette cards in `app/static/upgrade.js`: Original vector art created for this repository, explicitly labelled `DEMO SAMPLE`.

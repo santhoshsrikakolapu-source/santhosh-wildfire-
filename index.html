@@ -624,6 +624,16 @@
               </label>
             </div>
             <canvas id="wl-aud-canvas" width="460" height="145" class="chart-canvas" style="margin-top:10px;"></canvas>
+            <div class="aud-playback-meta">
+              <span id="wl-aud-now-playing" class="muted">Active audio: None</span>
+              <span id="wl-aud-time" class="cyan-text" style="font-family:var(--mono);font-size:11px;">00:00 / 00:00</span>
+            </div>
+            <div class="form-row" style="margin-top:6px;">
+              <button type="button" class="btn" id="wl-rec-btn">● Record Mic</button>
+              <button type="button" class="btn hidden" id="wl-rec-play-btn">▶ Replay Recording</button>
+              <span id="wl-rec-status" class="muted" style="font-size:11px;"></span>
+            </div>
+            <audio id="wl-aud-player" class="hidden" preload="metadata"></audio>
             <div id="wl-aud-status" class="muted" style="margin-top:6px;">Idle — upload audio or click Mic Capture.</div>
             <div class="form-row" style="margin-top:10px;">
               <select id="wl-aud-category">
@@ -646,6 +656,15 @@
             </div>
             <div class="muted" style="margin-top:8px;font-size:11px;">Note: Not every animal sound indicates distress. Alarm/distress labels require a validated bioacoustics model.</div>
           </div>
+        </div>
+
+        <!-- REAL ANIMAL SOUND LIBRARY (CC0 / LOCAL FILES ONLY — NEVER FAKE AUDIO) -->
+        <div class="card tactical-card forest-card">
+          <div class="card-head">
+            <h3><span class="accent-bar cyan"></span> Wildlife Animal Sound Library <span class="pill pill-cyan">REAL AUDIO SLOTS</span></h3>
+            <span class="muted">Plays genuine local recordings from <code>app/static/audio/</code> — missing files are clearly marked unavailable (never faked)</span>
+          </div>
+          <div id="wl-sound-library" class="sound-lib-grid"></div>
         </div>
 
         <!-- C & D. WILDLIFE MAP & RISK CHARTS -->
@@ -1056,5 +1075,6 @@
   <script src="/static/geomap.js"></script>
   <script src="/static/upgrade.js"></script>
   <script src="/static/cinema.js"></script>
+  <script src="/static/audio-library.js"></script>
 </body>
 </html>
