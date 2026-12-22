@@ -45,7 +45,7 @@
       </div>
     </div>
 
-    <div class="landing-coords" id="landing-coords">LAT 37.7749° N · LON 119.4179° W · RADAR LOCK ACTIVE</div>
+    <div class="landing-coords" id="landing-coords">SYNTHETIC GRID C0000–C4095 (64×64) · OPTIONAL NILGIRI DEMO MAP (11.41°N, 76.70°E)</div>
   </div>
 
   <!-- SUBTLE AMBIENT SMOKE & EMBERS LAYER (PRESERVED BEHIND DASHBOARD) -->
@@ -72,33 +72,33 @@
         </div>
       </div>
 
-      <div class="nav-section-label">COMMAND</div>
+      <div class="nav-section-label">WATCH</div>
       <nav class="nav-list" id="nav-list">
         <button class="nav-btn active" data-page="overview">
           <span class="nav-icon">◈</span><span>Command Centre</span>
         </button>
         <button class="nav-btn" data-page="geomap">
-          <span class="nav-icon">🗺</span><span>Geo-Intelligence Map</span>
+          <span class="nav-icon">🗺</span><span>Geo-Map (Online Opt.)</span>
         </button>
-        <button class="nav-btn" data-page="live-sim">
-          <span class="nav-icon">▶</span><span>Live Simulation</span>
-        </button>
-        <button class="nav-btn" data-page="compare">
-          <span class="nav-icon">⇄</span><span>Baseline vs Optimised</span>
+        <button class="nav-btn" data-page="reliability">
+          <span class="nav-icon">◉</span><span>Sensor Reliability</span>
         </button>
 
-        <div class="nav-section-label">INTELLIGENCE</div>
+        <div class="nav-section-label">PREDICT</div>
         <button class="nav-btn" data-page="forecast">
           <span class="nav-icon">◎</span><span>Forecast Explorer</span>
         </button>
         <button class="nav-btn" data-page="belief-truth">
           <span class="nav-icon">◫</span><span>Belief vs Truth</span>
         </button>
-        <button class="nav-btn" data-page="reliability">
-          <span class="nav-icon">◉</span><span>Sensor Reliability</span>
-        </button>
 
-        <div class="nav-section-label">PROTECTION &amp; RESPONSE</div>
+        <div class="nav-section-label">RESPOND</div>
+        <button class="nav-btn" data-page="live-sim">
+          <span class="nav-icon">▶</span><span>Live Simulation</span>
+        </button>
+        <button class="nav-btn" data-page="compare">
+          <span class="nav-icon">⇄</span><span>Dispatch Race</span>
+        </button>
         <button class="nav-btn" data-page="wildlife">
           <span class="nav-icon">🐾</span><span>Wildlife &amp; Rescue</span>
         </button>
@@ -106,12 +106,15 @@
           <span class="nav-icon">🆘</span><span>Emergency Comms</span>
         </button>
 
-        <div class="nav-section-label">VERIFICATION</div>
+        <div class="nav-section-label">VERIFY</div>
         <button class="nav-btn" data-page="data-quality">
           <span class="nav-icon">▤</span><span>Data Quality</span>
         </button>
         <button class="nav-btn" data-page="metrics">
           <span class="nav-icon">◬</span><span>Metrics Dashboard</span>
+        </button>
+        <button class="nav-btn" data-page="reports">
+          <span class="nav-icon">⎙</span><span>Reports</span>
         </button>
         <button class="nav-btn" data-page="method">
           <span class="nav-icon">⌘</span><span>Method &amp; Exports</span>
@@ -136,12 +139,18 @@
           </div>
         </div>
         <div class="topbar-badges">
+          <button id="judge-demo-btn" class="btn primary" title="Start 90-second guided demo tour">★ Judge Demo</button>
+          <button id="cut-net-btn" class="btn cut-net-btn" title="Simulate network blackout while app keeps running">⚡ Cut Network</button>
           <span class="pill pill-red hidden" id="threat-pill">THREAT: ELEVATED</span>
           <span class="pill" id="top-data-pill">LOADING...</span>
-          <span class="pill pill-cyan">NO FUTURE LEAK</span>
-          <button id="sound-toggle-btn" class="sound-btn" title="Toggle Optional Interface Audio (Off by Default)" aria-pressed="false">
+          <span class="pill pill-cyan" id="net-mode-pill">NO FUTURE LEAK</span>
+          <label class="toggle-chip" title="Respect or override reduced motion">
+            <input type="checkbox" id="reduce-motion-toggle" /> Reduce motion
+          </label>
+          <button id="sound-toggle-btn" class="sound-btn" title="Toggle WebAudio SFX (Off by Default)" aria-pressed="false">
             <span id="sound-icon">🔇</span> <span id="sound-label">SFX OFF</span>
           </button>
+          <input type="range" id="sound-vol-slider" min="0" max="100" value="40" title="SFX Volume" aria-label="SFX Volume" style="width:68px;" />
         </div>
       </header>
 
@@ -223,7 +232,8 @@
               <label class="toggle-chip"><input type="checkbox" id="hero-opt-labels" checked /> Labels</label>
               <label class="toggle-chip"><input type="checkbox" id="hero-opt-wind" checked /> Wind Arrows</label>
               <label class="toggle-chip"><input type="checkbox" id="hero-opt-risk" checked /> Boundaries</label>
-              <label class="toggle-chip"><input type="checkbox" id="hero-opt-pred" checked /> Predicted +60m</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-pred" checked /> Future Ghost (+60m)</label>
+              <label class="toggle-chip"><input type="checkbox" id="hero-opt-fog" checked /> Fog of War (Entropy)</label>
               <label class="toggle-chip"><input type="checkbox" id="hero-opt-units" checked /> Units</label>
             </div>
             <div class="colorbar fire-bar" id="hero-colorbar"><span>Low</span><span>Yellow → Orange → Red → Extreme</span><span>Critical</span></div>
@@ -325,7 +335,10 @@
             <input type="range" id="bt-step" min="0" max="4" step="1" value="2" />
             <strong id="bt-step-label">t = 42 (420 min)</strong>
           </label>
+          <button class="btn primary" id="late-replay-btn">↺ Replay Late Packets</button>
           <span class="pill pill-amber">OUT-OF-FOLD / CAUSAL ONLY</span>
+          <span class="glossary-tip" data-term="belief">? belief</span>
+          <span class="glossary-tip" data-term="entropy">? entropy</span>
         </div>
         <div class="card info-strip tactical-card" id="bt-summary"></div>
 
@@ -501,6 +514,14 @@
       <!-- 8. METRICS DASHBOARD -->
       <section id="page-metrics" class="page">
         <div class="alert-box" id="metrics-note"></div>
+        <div class="controls-bar">
+          <span class="muted">Key terms:</span>
+          <span class="glossary-tip" data-term="brier">? Brier score</span>
+          <span class="glossary-tip" data-term="calibration">? calibration</span>
+          <span class="glossary-tip" data-term="oof">? OOF</span>
+          <span class="glossary-tip" data-term="belief">? belief</span>
+          <span class="glossary-tip" data-term="entropy">? entropy</span>
+        </div>
         <div class="card tactical-card">
           <h3><span class="accent-bar cyan"></span> Model Comparison (CAL01 Leave-One-Checkpoint-Out OOF)</h3>
           <div id="metrics-table"></div>
@@ -535,6 +556,15 @@
         </div>
 
         <div class="kpi-grid" id="wl-kpis"></div>
+
+        <!-- PHASE 3: ONE-CLICK SAMPLE GALLERY (LOCAL SVG DEMO CARDS) -->
+        <div class="card tactical-card forest-card">
+          <div class="card-head">
+            <h3><span class="accent-bar green"></span> One-Click Sample Gallery <span class="pill pill-amber">DEMO SAMPLE</span></h3>
+            <span class="muted">Click any species card to run scan, log detection &amp; compute real CAL01 fire risk (see <code>CREDITS.md</code> for optional CC0 photo slots)</span>
+          </div>
+          <div class="wl-gallery" id="wl-sample-gallery"></div>
+        </div>
 
         <div class="two-col">
           <!-- A. IMAGE DETECTION -->
@@ -847,6 +877,35 @@
         </div>
       </section>
 
+      <!-- 13. REPORTS PANEL (PHASE 5) -->
+      <section id="page-reports" class="page">
+        <div class="alert-box">
+          <strong>OFFLINE REPORT EXPORTS:</strong> After first load, the Service Worker caches all JSON/CSV artifacts so every download below works with the network cut off. Each report includes scenario, step, generation timestamp, and synthetic/demo disclosure.
+        </div>
+        <div class="two-col">
+          <div class="card tactical-card">
+            <h3><span class="accent-bar orange"></span> Printable Mission Report (PDF)</h3>
+            <p class="muted" style="margin:0 0 12px;">Generates a clean printable snapshot with current scenario, checkpoint step, map canvas, risk summary, baseline vs optimised comparison, metrics, and limitations. Use your browser's <strong>Save as PDF</strong> option.</p>
+            <button class="btn primary" id="rep-print-btn">⎙ Generate &amp; Print Mission Report</button>
+          </div>
+          <div class="card tactical-card">
+            <h3><span class="accent-bar cyan"></span> Structured Data Downloads</h3>
+            <div class="export-bar" style="flex-direction:column;align-items:stretch;">
+              <a class="btn primary" href="/api/exports/BLIND01_predictions.csv" download>↓ BLIND01 Predictions CSV</a>
+              <a class="btn primary" href="/api/exports/BLIND02_predictions.csv" download>↓ BLIND02 Predictions CSV</a>
+              <a class="btn" href="/api/exports/blind_predictions_all.csv" download>↓ Combined Predictions CSV</a>
+              <button class="btn" id="rep-metrics-json">↓ Metrics JSON (with timestamp)</button>
+              <button class="btn" id="rep-wildlife-csv">↓ Wildlife Detections CSV (local)</button>
+              <button class="btn" id="rep-emergency-csv">↓ Emergency Requests CSV (IndexedDB)</button>
+            </div>
+          </div>
+        </div>
+        <div class="card tactical-card" id="rep-preview-card">
+          <h3><span class="accent-bar green"></span> Mission Report Preview</h3>
+          <div id="rep-preview-body" class="muted">Click <strong>Generate &amp; Print Mission Report</strong> to populate the live summary preview.</div>
+        </div>
+      </section>
+
       <!-- 9. METHOD -->
       <section id="page-method" class="page">
         <div class="card tactical-card">
@@ -933,6 +992,20 @@
     </div>
   </div>
 
+  <!-- JUDGE DEMO 90s GUIDED TOUR -->
+  <div id="tour-card" class="tour-card hidden" role="dialog" aria-label="Judge Demo Guided Tour">
+    <div class="tour-head">
+      <span class="pill pill-cyan" id="tour-step-pill">STEP 1 / 6</span>
+      <button class="ghost-mini-btn" id="tour-skip-btn">Skip ×</button>
+    </div>
+    <h4 id="tour-title" style="margin:8px 0 4px;">Cut the Network</h4>
+    <p id="tour-body" class="muted" style="margin:0 0 12px;"></p>
+    <div class="tour-actions">
+      <button class="btn" id="tour-back-btn">← Back</button>
+      <button class="btn primary" id="tour-next-btn">Next →</button>
+    </div>
+  </div>
+
   <!-- WILDLIFE DETAIL MODAL -->
   <div id="wl-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Wildlife Detection Details">
     <div class="modal-card" id="wl-detail-body"></div>
@@ -945,5 +1018,6 @@
   <script src="/static/wildlife.js"></script>
   <script src="/static/emergency.js"></script>
   <script src="/static/geomap.js"></script>
+  <script src="/static/upgrade.js"></script>
 </body>
 </html>

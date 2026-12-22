@@ -21,7 +21,8 @@ const PAGE_TITLES = {
   method: ["Method & Exports", "Architecture, anti-leakage guarantees, limitations & blind CSVs"],
   wildlife: ["Wildlife & Rescue", "Local image/audio preview, DEMO detection & real fire-risk scoring"],
   emergency: ["Emergency Comms", "Offline-first IndexedDB queue, responder dashboards & SOS"],
-  geomap: ["Geo-Intelligence Map", "Interactive Nilgiri satellite, fire, wildlife, sensor & response map"],
+  geomap: ["Geo-Intelligence Map", "Optional online Nilgiri map — incidents & sightings are DEMO"],
+  reports: ["Reports", "Offline printable PDF Mission Report & CSV/JSON exports"],
 };
 
 const state = {
@@ -58,6 +59,10 @@ function startAmbientFX() {
   const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
   resize(); window.addEventListener("resize", resize);
   const tick = () => {
+    if (document.hidden || document.body.classList.contains("reduce-motion")) {
+      requestAnimationFrame(tick);
+      return;
+    }
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
     smokes.forEach((s) => {

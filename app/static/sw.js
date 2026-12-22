@@ -1,16 +1,34 @@
-const CACHE_NAME = "fireline-blackout-v1";
+const CACHE_NAME = "fireline-blackout-v2";
 const ASSETS = [
   "/",
   "/static/styles.css",
   "/static/app.js",
   "/static/wildlife.js",
   "/static/emergency.js",
-  "/static/manifest.json"
+  "/static/geomap.js",
+  "/static/upgrade.js",
+  "/static/manifest.json",
+  "/api/overview",
+  "/api/data-quality",
+  "/api/reliability",
+  "/api/metrics",
+  "/api/containment",
+  "/api/terrain",
+  "/api/grid/CAL01/18",
+  "/api/grid/CAL01/30",
+  "/api/grid/CAL01/42",
+  "/api/grid/CAL01/54",
+  "/api/grid/CAL01/66",
+  "/api/exports/BLIND01_predictions.csv",
+  "/api/exports/BLIND02_predictions.csv",
+  "/api/exports/blind_predictions_all.csv"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
