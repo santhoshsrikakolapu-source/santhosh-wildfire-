@@ -6,6 +6,7 @@
   <title>FIRELINE: BLACKOUT — Offline Wildfire Intelligence Command Centre</title>
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#080B10" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -75,6 +76,9 @@
       <nav class="nav-list" id="nav-list">
         <button class="nav-btn active" data-page="overview">
           <span class="nav-icon">◈</span><span>Command Centre</span>
+        </button>
+        <button class="nav-btn" data-page="geomap">
+          <span class="nav-icon">🗺</span><span>Geo-Intelligence Map</span>
         </button>
         <button class="nav-btn" data-page="live-sim">
           <span class="nav-icon">▶</span><span>Live Simulation</span>
@@ -766,6 +770,83 @@
         </div>
       </section>
 
+      <!-- 12. GEO-INTELLIGENCE MAP (LEAFLET / NILGIRI BIOSPHERE) -->
+      <section id="page-geomap" class="page">
+        <div class="alert-box">
+          <strong>HONEST GEOSPATIAL NOTICE:</strong> Map tiles use OpenStreetMap / Esri Satellite / OpenTopoMap / CartoDB Dark when internet is available (falls back cleanly when offline). All wildfire incidents, wildlife sightings, sensor nodes, and response routes shown here are clearly labelled <strong>DEMO / SIMULATED</strong> demonstration records anchored to the Nilgiri Biosphere Reserve region (<code>11.41°N, 76.70°E</code>). Do not treat them as live emergency dispatch alerts.
+        </div>
+
+        <div class="geo-toolbar card tactical-card">
+          <div class="geo-search-wrap">
+            <input type="text" id="geo-search-input" placeholder="Search place or lat, lon (e.g. 11.41, 76.70)..." />
+            <button class="btn primary" id="geo-search-btn">Search</button>
+            <button class="btn" id="geo-gps-btn" title="Locate Me">⌖ My Location</button>
+            <button class="btn" id="geo-reset-btn" title="Reset View">↺ Reset</button>
+            <button class="btn" id="geo-fullscreen-btn" title="Fullscreen Map">⛶ Fullscreen</button>
+          </div>
+          <div class="geo-base-pills" id="geo-base-pills">
+            <button class="layer-pill active" data-base="dark">Dark</button>
+            <button class="layer-pill" data-base="satellite">Satellite</button>
+            <button class="layer-pill" data-base="street">Street</button>
+            <button class="layer-pill" data-base="terrain">Terrain</button>
+          </div>
+        </div>
+
+        <div class="geo-layout" id="geo-map-shell">
+          <!-- Left: Layer Filter Panel -->
+          <aside class="card tactical-card geo-filters">
+            <h3><span class="accent-bar cyan"></span> Layer Controls</h3>
+            <label class="geo-chk"><input type="checkbox" id="gl-fires" checked /> <span class="gdot red"></span> Active Wildfires</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-threats" checked /> <span class="gdot orange"></span> Potential Fire Zones</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-history" /> <span class="gdot gray"></span> Historical Incidents</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-wind" checked /> <span class="gdot cyan"></span> Weather &amp; Wind Vectors</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-forest" checked /> <span class="gdot green"></span> Forest Boundaries</label>
+            <hr class="geo-sep" />
+            <label class="geo-chk"><input type="checkbox" id="gl-animals" checked /> <span class="gdot green"></span> Animal Sightings</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-endangered" checked /> <span class="gdot amber"></span> Endangered Only</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-unknown" checked /> <span class="gdot purple"></span> Unknown Detections</label>
+            <hr class="geo-sep" />
+            <label class="geo-chk"><input type="checkbox" id="gl-sensors" checked /> <span class="gdot cyan"></span> Sensor Network Nodes</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-facilities" checked /> <span class="gdot blue"></span> Emergency Facilities</label>
+            <label class="geo-chk"><input type="checkbox" id="gl-routes" checked /> <span class="gdot green"></span> Evacuation / Response Routes</label>
+
+            <div class="geo-action-box">
+              <button class="btn primary" id="geo-pin-emg-btn" style="width:100%;justify-content:center;">+ Pin Emergency on Map</button>
+              <div class="muted" id="geo-pin-hint" style="font-size:10.5px;margin-top:6px;">Click any marker for telemetry or pin a citizen request into IndexedDB.</div>
+            </div>
+
+            <div class="geo-legend">
+              <div class="mfl-title" style="margin-bottom:4px;">MARKER LEGEND</div>
+              <div><i class="gdot red"></i> Active Fire / Urgent Rescue</div>
+              <div><i class="gdot orange"></i> Threat Zone / High Risk</div>
+              <div><i class="gdot amber"></i> At-Risk Wildlife / Degraded</div>
+              <div><i class="gdot green"></i> Safe Sighting / Forest</div>
+              <div><i class="gdot purple"></i> Unknown Species</div>
+              <div><i class="gdot cyan"></i> Active Sensor / Wind</div>
+            </div>
+          </aside>
+
+          <!-- Center: Leaflet Map -->
+          <div class="card tactical-card geo-canvas-card">
+            <div id="geo-leaflet-map" class="geo-leaflet-map"></div>
+            <div class="geo-hud-bar" id="geo-hud-bar">
+              <span>REGION: <strong>Nilgiri Biosphere [DEMO]</strong></span>
+              <span id="geo-coords-readout">11.4100°N, 76.7000°E</span>
+              <span id="geo-wind-readout">WIND: 14.2 km/h NE [SIM]</span>
+            </div>
+          </div>
+
+          <!-- Right: Contextual Inspector Panel -->
+          <aside class="card tactical-card geo-inspector">
+            <h3><span class="accent-bar amber"></span> Intelligence Inspector</h3>
+            <div id="geo-inspector-body" class="geo-inspector-body">
+              <p class="muted" style="margin:0;">Select any <strong>fire incident</strong>, <strong>wildlife sighting</strong>, <strong>sensor node</strong>, or <strong>emergency facility</strong> on the map to view full telemetry, risk context, and nearest response route.</p>
+            </div>
+            <div class="geo-mini-stats" id="geo-mini-stats"></div>
+          </aside>
+        </div>
+      </section>
+
       <!-- 9. METHOD -->
       <section id="page-method" class="page">
         <div class="card tactical-card">
@@ -859,8 +940,10 @@
 
   <div id="tooltip" class="tooltip hidden"></div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="/static/app.js"></script>
   <script src="/static/wildlife.js"></script>
   <script src="/static/emergency.js"></script>
+  <script src="/static/geomap.js"></script>
 </body>
 </html>

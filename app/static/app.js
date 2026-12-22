@@ -21,6 +21,7 @@ const PAGE_TITLES = {
   method: ["Method & Exports", "Architecture, anti-leakage guarantees, limitations & blind CSVs"],
   wildlife: ["Wildlife & Rescue", "Local image/audio preview, DEMO detection & real fire-risk scoring"],
   emergency: ["Emergency Comms", "Offline-first IndexedDB queue, responder dashboards & SOS"],
+  geomap: ["Geo-Intelligence Map", "Interactive Nilgiri satellite, fire, wildlife, sensor & response map"],
 };
 
 const state = {
@@ -1143,6 +1144,7 @@ function switchPage(pageId) {
   if (pageId === "metrics") renderMetrics();
   if (pageId === "wildlife" && window.WildlifeModule) window.WildlifeModule.render();
   if (pageId === "emergency" && window.EmergencyModule) window.EmergencyModule.render();
+  if (pageId === "geomap" && window.GeoMapModule) window.GeoMapModule.init();
 }
 
 window.refreshUnifiedIntel = function () {
