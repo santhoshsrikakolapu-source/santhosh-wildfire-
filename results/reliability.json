@@ -1,0 +1,1534 @@
+{
+  "is_synthetic": true,
+  "sensor_sources": [
+    {
+      "source_id": "DRONE_A",
+      "platform": "Tactical UAV",
+      "nominal_latency_steps": 1,
+      "nominal_noise": 0.07,
+      "spatial_precision": "high",
+      "notes": "Fast local sweep, high reliability",
+      "data_origin": "SYNTHETIC"
+    },
+    {
+      "source_id": "DRONE_B",
+      "platform": "Relay UAV",
+      "nominal_latency_steps": 3,
+      "nominal_noise": 0.11,
+      "spatial_precision": "medium",
+      "notes": "Comms blackout window simulated at steps 24-32",
+      "data_origin": "SYNTHETIC"
+    },
+    {
+      "source_id": "SAT_A",
+      "platform": "LEO Thermal Sat",
+      "nominal_latency_steps": 4,
+      "nominal_noise": 0.16,
+      "spatial_precision": "coarse",
+      "notes": "Wide coverage, higher latency & noise",
+      "data_origin": "SYNTHETIC"
+    },
+    {
+      "source_id": "GROUND_A",
+      "platform": "Field Beacon",
+      "nominal_latency_steps": 0,
+      "nominal_noise": 0.05,
+      "spatial_precision": "high",
+      "notes": "Sparse coverage, occasional drift/outlier at steps 40-48",
+      "data_origin": "SYNTHETIC"
+    }
+  ],
+  "timelines": {
+    "CAL01": [
+      {
+        "step": 6,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8656,
+            "neighbour_agreement": 0.8784,
+            "cross_source_agreement": 0.9879,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8953,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.83,
+            "packet_count": 41
+          },
+          "DRONE_B": {
+            "reliability": 0.8458,
+            "neighbour_agreement": 0.9014,
+            "cross_source_agreement": 0.9905,
+            "physical_plausibility": 0.9767,
+            "latency_score": 0.7592,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.07,
+            "packet_count": 15
+          },
+          "SAT_A": {
+            "reliability": 0.8172,
+            "neighbour_agreement": 0.9254,
+            "cross_source_agreement": 0.9449,
+            "physical_plausibility": 0.9841,
+            "latency_score": 0.6084,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 3.73,
+            "packet_count": 22
+          },
+          "GROUND_A": {
+            "reliability": 0.8763,
+            "neighbour_agreement": 0.9469,
+            "cross_source_agreement": 0.967,
+            "physical_plausibility": 0.9825,
+            "latency_score": 0.917,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.65,
+            "packet_count": 20
+          }
+        }
+      },
+      {
+        "step": 12,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8314,
+            "neighbour_agreement": 0.8357,
+            "cross_source_agreement": 0.887,
+            "physical_plausibility": 0.9965,
+            "latency_score": 0.8954,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.83,
+            "packet_count": 99
+          },
+          "DRONE_B": {
+            "reliability": 0.8035,
+            "neighbour_agreement": 0.8,
+            "cross_source_agreement": 0.9286,
+            "physical_plausibility": 0.9854,
+            "latency_score": 0.7185,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.48,
+            "packet_count": 48
+          },
+          "SAT_A": {
+            "reliability": 0.7778,
+            "neighbour_agreement": 0.8317,
+            "cross_source_agreement": 0.8819,
+            "physical_plausibility": 0.9883,
+            "latency_score": 0.5815,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 4.07,
+            "packet_count": 90
+          },
+          "GROUND_A": {
+            "reliability": 0.8701,
+            "neighbour_agreement": 0.9205,
+            "cross_source_agreement": 0.9529,
+            "physical_plausibility": 0.9917,
+            "latency_score": 0.9266,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.57,
+            "packet_count": 42
+          }
+        }
+      },
+      {
+        "step": 18,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8997,
+            "neighbour_agreement": 0.8165,
+            "cross_source_agreement": 0.9087,
+            "physical_plausibility": 0.9939,
+            "latency_score": 0.8944,
+            "cal01_truth_score": 0.9083,
+            "mean_latency_steps": 0.84,
+            "packet_count": 172
+          },
+          "DRONE_B": {
+            "reliability": 0.7933,
+            "neighbour_agreement": 0.8082,
+            "cross_source_agreement": 0.9101,
+            "physical_plausibility": 0.9825,
+            "latency_score": 0.6739,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.96,
+            "packet_count": 100
+          },
+          "SAT_A": {
+            "reliability": 0.7767,
+            "neighbour_agreement": 0.8071,
+            "cross_source_agreement": 0.9074,
+            "physical_plausibility": 0.9885,
+            "latency_score": 0.5698,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 4.22,
+            "packet_count": 183
+          },
+          "GROUND_A": {
+            "reliability": 0.9315,
+            "neighbour_agreement": 0.858,
+            "cross_source_agreement": 0.9555,
+            "physical_plausibility": 0.9944,
+            "latency_score": 0.9275,
+            "cal01_truth_score": 0.9361,
+            "mean_latency_steps": 0.56,
+            "packet_count": 62
+          }
+        }
+      },
+      {
+        "step": 24,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9065,
+            "neighbour_agreement": 0.8527,
+            "cross_source_agreement": 0.912,
+            "physical_plausibility": 0.9934,
+            "latency_score": 0.8971,
+            "cal01_truth_score": 0.8981,
+            "mean_latency_steps": 0.81,
+            "packet_count": 264
+          },
+          "DRONE_B": {
+            "reliability": 0.8615,
+            "neighbour_agreement": 0.7902,
+            "cross_source_agreement": 0.9204,
+            "physical_plausibility": 0.9872,
+            "latency_score": 0.6841,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.85,
+            "packet_count": 164
+          },
+          "SAT_A": {
+            "reliability": 0.8162,
+            "neighbour_agreement": 0.751,
+            "cross_source_agreement": 0.9081,
+            "physical_plausibility": 0.9921,
+            "latency_score": 0.5695,
+            "cal01_truth_score": 0.8325,
+            "mean_latency_steps": 4.22,
+            "packet_count": 310
+          },
+          "GROUND_A": {
+            "reliability": 0.926,
+            "neighbour_agreement": 0.8502,
+            "cross_source_agreement": 0.9537,
+            "physical_plausibility": 0.9962,
+            "latency_score": 0.9335,
+            "cal01_truth_score": 0.9152,
+            "mean_latency_steps": 0.52,
+            "packet_count": 93
+          }
+        }
+      },
+      {
+        "step": 30,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.912,
+            "neighbour_agreement": 0.8789,
+            "cross_source_agreement": 0.9114,
+            "physical_plausibility": 0.9932,
+            "latency_score": 0.8885,
+            "cal01_truth_score": 0.904,
+            "mean_latency_steps": 0.89,
+            "packet_count": 362
+          },
+          "DRONE_B": {
+            "reliability": 0.8559,
+            "neighbour_agreement": 0.7742,
+            "cross_source_agreement": 0.9178,
+            "physical_plausibility": 0.9882,
+            "latency_score": 0.6738,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.96,
+            "packet_count": 178
+          },
+          "SAT_A": {
+            "reliability": 0.8206,
+            "neighbour_agreement": 0.776,
+            "cross_source_agreement": 0.9098,
+            "physical_plausibility": 0.9927,
+            "latency_score": 0.5675,
+            "cal01_truth_score": 0.8268,
+            "mean_latency_steps": 4.25,
+            "packet_count": 434
+          },
+          "GROUND_A": {
+            "reliability": 0.9329,
+            "neighbour_agreement": 0.8877,
+            "cross_source_agreement": 0.9407,
+            "physical_plausibility": 0.9972,
+            "latency_score": 0.9335,
+            "cal01_truth_score": 0.9226,
+            "mean_latency_steps": 0.52,
+            "packet_count": 124
+          }
+        }
+      },
+      {
+        "step": 36,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9082,
+            "neighbour_agreement": 0.8568,
+            "cross_source_agreement": 0.9147,
+            "physical_plausibility": 0.9941,
+            "latency_score": 0.8894,
+            "cal01_truth_score": 0.9037,
+            "mean_latency_steps": 0.88,
+            "packet_count": 478
+          },
+          "DRONE_B": {
+            "reliability": 0.8579,
+            "neighbour_agreement": 0.7766,
+            "cross_source_agreement": 0.9192,
+            "physical_plausibility": 0.9888,
+            "latency_score": 0.6799,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.89,
+            "packet_count": 187
+          },
+          "SAT_A": {
+            "reliability": 0.8299,
+            "neighbour_agreement": 0.8185,
+            "cross_source_agreement": 0.9123,
+            "physical_plausibility": 0.9928,
+            "latency_score": 0.5624,
+            "cal01_truth_score": 0.8276,
+            "mean_latency_steps": 4.32,
+            "packet_count": 584
+          },
+          "GROUND_A": {
+            "reliability": 0.9415,
+            "neighbour_agreement": 0.9185,
+            "cross_source_agreement": 0.9409,
+            "physical_plausibility": 0.9978,
+            "latency_score": 0.9355,
+            "cal01_truth_score": 0.9283,
+            "mean_latency_steps": 0.5,
+            "packet_count": 162
+          }
+        }
+      },
+      {
+        "step": 42,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9041,
+            "neighbour_agreement": 0.8645,
+            "cross_source_agreement": 0.9095,
+            "physical_plausibility": 0.9673,
+            "latency_score": 0.8869,
+            "cal01_truth_score": 0.9046,
+            "mean_latency_steps": 0.9,
+            "packet_count": 600
+          },
+          "DRONE_B": {
+            "reliability": 0.8714,
+            "neighbour_agreement": 0.8561,
+            "cross_source_agreement": 0.9119,
+            "physical_plausibility": 0.9715,
+            "latency_score": 0.6837,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.85,
+            "packet_count": 269
+          },
+          "SAT_A": {
+            "reliability": 0.8347,
+            "neighbour_agreement": 0.8399,
+            "cross_source_agreement": 0.9085,
+            "physical_plausibility": 0.9939,
+            "latency_score": 0.5602,
+            "cal01_truth_score": 0.8329,
+            "mean_latency_steps": 4.35,
+            "packet_count": 750
+          },
+          "GROUND_A": {
+            "reliability": 0.8741,
+            "neighbour_agreement": 0.8151,
+            "cross_source_agreement": 0.9252,
+            "physical_plausibility": 0.7613,
+            "latency_score": 0.9388,
+            "cal01_truth_score": 0.9125,
+            "mean_latency_steps": 0.47,
+            "packet_count": 207
+          }
+        }
+      },
+      {
+        "step": 48,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8944,
+            "neighbour_agreement": 0.8808,
+            "cross_source_agreement": 0.8935,
+            "physical_plausibility": 0.898,
+            "latency_score": 0.8858,
+            "cal01_truth_score": 0.9127,
+            "mean_latency_steps": 0.91,
+            "packet_count": 739
+          },
+          "DRONE_B": {
+            "reliability": 0.851,
+            "neighbour_agreement": 0.8361,
+            "cross_source_agreement": 0.9119,
+            "physical_plausibility": 0.9098,
+            "latency_score": 0.6825,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.86,
+            "packet_count": 369
+          },
+          "SAT_A": {
+            "reliability": 0.8284,
+            "neighbour_agreement": 0.8471,
+            "cross_source_agreement": 0.8976,
+            "physical_plausibility": 0.9538,
+            "latency_score": 0.5582,
+            "cal01_truth_score": 0.8398,
+            "mean_latency_steps": 4.37,
+            "packet_count": 933
+          },
+          "GROUND_A": {
+            "reliability": 0.7367,
+            "neighbour_agreement": 0.6263,
+            "cross_source_agreement": 0.8468,
+            "physical_plausibility": 0.3342,
+            "latency_score": 0.9383,
+            "cal01_truth_score": 0.8733,
+            "mean_latency_steps": 0.48,
+            "packet_count": 249
+          }
+        }
+      },
+      {
+        "step": 54,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8978,
+            "neighbour_agreement": 0.8846,
+            "cross_source_agreement": 0.9014,
+            "physical_plausibility": 0.9018,
+            "latency_score": 0.8842,
+            "cal01_truth_score": 0.9138,
+            "mean_latency_steps": 0.92,
+            "packet_count": 893
+          },
+          "DRONE_B": {
+            "reliability": 0.8482,
+            "neighbour_agreement": 0.8507,
+            "cross_source_agreement": 0.9036,
+            "physical_plausibility": 0.8849,
+            "latency_score": 0.6826,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.86,
+            "packet_count": 469
+          },
+          "SAT_A": {
+            "reliability": 0.8168,
+            "neighbour_agreement": 0.8313,
+            "cross_source_agreement": 0.8883,
+            "physical_plausibility": 0.9193,
+            "latency_score": 0.5565,
+            "cal01_truth_score": 0.8391,
+            "mean_latency_steps": 4.4,
+            "packet_count": 1144
+          },
+          "GROUND_A": {
+            "reliability": 0.7437,
+            "neighbour_agreement": 0.6633,
+            "cross_source_agreement": 0.8121,
+            "physical_plausibility": 0.3572,
+            "latency_score": 0.9373,
+            "cal01_truth_score": 0.89,
+            "mean_latency_steps": 0.49,
+            "packet_count": 305
+          }
+        }
+      },
+      {
+        "step": 60,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8972,
+            "neighbour_agreement": 0.8815,
+            "cross_source_agreement": 0.9068,
+            "physical_plausibility": 0.9026,
+            "latency_score": 0.8828,
+            "cal01_truth_score": 0.909,
+            "mean_latency_steps": 0.93,
+            "packet_count": 1075
+          },
+          "DRONE_B": {
+            "reliability": 0.8501,
+            "neighbour_agreement": 0.84,
+            "cross_source_agreement": 0.9038,
+            "physical_plausibility": 0.8986,
+            "latency_score": 0.6821,
+            "cal01_truth_score": 0.8885,
+            "mean_latency_steps": 2.87,
+            "packet_count": 595
+          },
+          "SAT_A": {
+            "reliability": 0.8072,
+            "neighbour_agreement": 0.8248,
+            "cross_source_agreement": 0.8918,
+            "physical_plausibility": 0.8686,
+            "latency_score": 0.5541,
+            "cal01_truth_score": 0.837,
+            "mean_latency_steps": 4.43,
+            "packet_count": 1377
+          },
+          "GROUND_A": {
+            "reliability": 0.817,
+            "neighbour_agreement": 0.8732,
+            "cross_source_agreement": 0.8362,
+            "physical_plausibility": 0.4796,
+            "latency_score": 0.9383,
+            "cal01_truth_score": 0.8971,
+            "mean_latency_steps": 0.48,
+            "packet_count": 362
+          }
+        }
+      },
+      {
+        "step": 66,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8968,
+            "neighbour_agreement": 0.873,
+            "cross_source_agreement": 0.9109,
+            "physical_plausibility": 0.9052,
+            "latency_score": 0.8822,
+            "cal01_truth_score": 0.9099,
+            "mean_latency_steps": 0.94,
+            "packet_count": 1278
+          },
+          "DRONE_B": {
+            "reliability": 0.8459,
+            "neighbour_agreement": 0.8395,
+            "cross_source_agreement": 0.9083,
+            "physical_plausibility": 0.8666,
+            "latency_score": 0.6823,
+            "cal01_truth_score": 0.8884,
+            "mean_latency_steps": 2.87,
+            "packet_count": 730
+          },
+          "SAT_A": {
+            "reliability": 0.8184,
+            "neighbour_agreement": 0.8325,
+            "cross_source_agreement": 0.8991,
+            "physical_plausibility": 0.9196,
+            "latency_score": 0.5521,
+            "cal01_truth_score": 0.8366,
+            "mean_latency_steps": 4.46,
+            "packet_count": 1657
+          },
+          "GROUND_A": {
+            "reliability": 0.8127,
+            "neighbour_agreement": 0.8349,
+            "cross_source_agreement": 0.854,
+            "physical_plausibility": 0.4777,
+            "latency_score": 0.9365,
+            "cal01_truth_score": 0.8992,
+            "mean_latency_steps": 0.49,
+            "packet_count": 423
+          }
+        }
+      }
+    ],
+    "BLIND01": [
+      {
+        "step": 6,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8586,
+            "neighbour_agreement": 0.8605,
+            "cross_source_agreement": 0.9734,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8981,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.81,
+            "packet_count": 31
+          },
+          "DRONE_B": {
+            "reliability": 0.8273,
+            "neighbour_agreement": 0.8461,
+            "cross_source_agreement": 0.9938,
+            "physical_plausibility": 0.975,
+            "latency_score": 0.7165,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.5,
+            "packet_count": 14
+          },
+          "SAT_A": {
+            "reliability": 0.7926,
+            "neighbour_agreement": 0.7819,
+            "cross_source_agreement": 0.9546,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.6219,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 3.56,
+            "packet_count": 16
+          },
+          "GROUND_A": {
+            "reliability": 0.8643,
+            "neighbour_agreement": 0.8958,
+            "cross_source_agreement": 0.9376,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9388,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.47,
+            "packet_count": 19
+          }
+        }
+      },
+      {
+        "step": 12,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8649,
+            "neighbour_agreement": 0.8973,
+            "cross_source_agreement": 0.9739,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8858,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.91,
+            "packet_count": 77
+          },
+          "DRONE_B": {
+            "reliability": 0.807,
+            "neighbour_agreement": 0.8635,
+            "cross_source_agreement": 0.906,
+            "physical_plausibility": 0.9919,
+            "latency_score": 0.6808,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.88,
+            "packet_count": 43
+          },
+          "SAT_A": {
+            "reliability": 0.7874,
+            "neighbour_agreement": 0.8418,
+            "cross_source_agreement": 0.9124,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.5703,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 4.21,
+            "packet_count": 66
+          },
+          "GROUND_A": {
+            "reliability": 0.8661,
+            "neighbour_agreement": 0.8941,
+            "cross_source_agreement": 0.9457,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9403,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.46,
+            "packet_count": 39
+          }
+        }
+      },
+      {
+        "step": 18,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9125,
+            "neighbour_agreement": 0.8337,
+            "cross_source_agreement": 0.9521,
+            "physical_plausibility": 0.9977,
+            "latency_score": 0.8821,
+            "cal01_truth_score": 0.9083,
+            "mean_latency_steps": 0.94,
+            "packet_count": 153
+          },
+          "DRONE_B": {
+            "reliability": 0.7805,
+            "neighbour_agreement": 0.7211,
+            "cross_source_agreement": 0.9171,
+            "physical_plausibility": 0.996,
+            "latency_score": 0.6901,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.78,
+            "packet_count": 87
+          },
+          "SAT_A": {
+            "reliability": 0.7795,
+            "neighbour_agreement": 0.7935,
+            "cross_source_agreement": 0.9299,
+            "physical_plausibility": 0.9857,
+            "latency_score": 0.5751,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 4.15,
+            "packet_count": 147
+          },
+          "GROUND_A": {
+            "reliability": 0.9067,
+            "neighbour_agreement": 0.7406,
+            "cross_source_agreement": 0.9487,
+            "physical_plausibility": 0.9946,
+            "latency_score": 0.9442,
+            "cal01_truth_score": 0.9361,
+            "mean_latency_steps": 0.43,
+            "packet_count": 65
+          }
+        }
+      },
+      {
+        "step": 24,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9092,
+            "neighbour_agreement": 0.8371,
+            "cross_source_agreement": 0.9444,
+            "physical_plausibility": 0.9974,
+            "latency_score": 0.8825,
+            "cal01_truth_score": 0.8981,
+            "mean_latency_steps": 0.94,
+            "packet_count": 272
+          },
+          "DRONE_B": {
+            "reliability": 0.8349,
+            "neighbour_agreement": 0.7148,
+            "cross_source_agreement": 0.9235,
+            "physical_plausibility": 0.9224,
+            "latency_score": 0.6813,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.88,
+            "packet_count": 164
+          },
+          "SAT_A": {
+            "reliability": 0.8325,
+            "neighbour_agreement": 0.8081,
+            "cross_source_agreement": 0.9246,
+            "physical_plausibility": 0.988,
+            "latency_score": 0.5726,
+            "cal01_truth_score": 0.8325,
+            "mean_latency_steps": 4.18,
+            "packet_count": 292
+          },
+          "GROUND_A": {
+            "reliability": 0.9106,
+            "neighbour_agreement": 0.783,
+            "cross_source_agreement": 0.9452,
+            "physical_plausibility": 0.9968,
+            "latency_score": 0.9418,
+            "cal01_truth_score": 0.9152,
+            "mean_latency_steps": 0.45,
+            "packet_count": 109
+          }
+        }
+      },
+      {
+        "step": 30,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9135,
+            "neighbour_agreement": 0.8651,
+            "cross_source_agreement": 0.9366,
+            "physical_plausibility": 0.9943,
+            "latency_score": 0.8779,
+            "cal01_truth_score": 0.904,
+            "mean_latency_steps": 0.98,
+            "packet_count": 429
+          },
+          "DRONE_B": {
+            "reliability": 0.8378,
+            "neighbour_agreement": 0.7359,
+            "cross_source_agreement": 0.9263,
+            "physical_plausibility": 0.9208,
+            "latency_score": 0.6679,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 3.03,
+            "packet_count": 184
+          },
+          "SAT_A": {
+            "reliability": 0.8377,
+            "neighbour_agreement": 0.8382,
+            "cross_source_agreement": 0.9239,
+            "physical_plausibility": 0.9914,
+            "latency_score": 0.5689,
+            "cal01_truth_score": 0.8268,
+            "mean_latency_steps": 4.23,
+            "packet_count": 491
+          },
+          "GROUND_A": {
+            "reliability": 0.932,
+            "neighbour_agreement": 0.8784,
+            "cross_source_agreement": 0.9398,
+            "physical_plausibility": 0.9935,
+            "latency_score": 0.9452,
+            "cal01_truth_score": 0.9226,
+            "mean_latency_steps": 0.42,
+            "packet_count": 161
+          }
+        }
+      },
+      {
+        "step": 36,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.902,
+            "neighbour_agreement": 0.8409,
+            "cross_source_agreement": 0.9311,
+            "physical_plausibility": 0.9653,
+            "latency_score": 0.8765,
+            "cal01_truth_score": 0.9037,
+            "mean_latency_steps": 0.99,
+            "packet_count": 617
+          },
+          "DRONE_B": {
+            "reliability": 0.8765,
+            "neighbour_agreement": 0.9052,
+            "cross_source_agreement": 0.9242,
+            "physical_plausibility": 0.9211,
+            "latency_score": 0.6797,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.9,
+            "packet_count": 201
+          },
+          "SAT_A": {
+            "reliability": 0.8129,
+            "neighbour_agreement": 0.8254,
+            "cross_source_agreement": 0.9162,
+            "physical_plausibility": 0.8694,
+            "latency_score": 0.5641,
+            "cal01_truth_score": 0.8276,
+            "mean_latency_steps": 4.29,
+            "packet_count": 716
+          },
+          "GROUND_A": {
+            "reliability": 0.9118,
+            "neighbour_agreement": 0.8031,
+            "cross_source_agreement": 0.9212,
+            "physical_plausibility": 0.9918,
+            "latency_score": 0.9443,
+            "cal01_truth_score": 0.9283,
+            "mean_latency_steps": 0.43,
+            "packet_count": 214
+          }
+        }
+      },
+      {
+        "step": 42,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8971,
+            "neighbour_agreement": 0.8488,
+            "cross_source_agreement": 0.9331,
+            "physical_plausibility": 0.9169,
+            "latency_score": 0.8798,
+            "cal01_truth_score": 0.9046,
+            "mean_latency_steps": 0.96,
+            "packet_count": 838
+          },
+          "DRONE_B": {
+            "reliability": 0.8575,
+            "neighbour_agreement": 0.8457,
+            "cross_source_agreement": 0.929,
+            "physical_plausibility": 0.8712,
+            "latency_score": 0.6853,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.83,
+            "packet_count": 332
+          },
+          "SAT_A": {
+            "reliability": 0.811,
+            "neighbour_agreement": 0.8089,
+            "cross_source_agreement": 0.9158,
+            "physical_plausibility": 0.8786,
+            "latency_score": 0.5592,
+            "cal01_truth_score": 0.8329,
+            "mean_latency_steps": 4.36,
+            "packet_count": 1012
+          },
+          "GROUND_A": {
+            "reliability": 0.9081,
+            "neighbour_agreement": 0.811,
+            "cross_source_agreement": 0.9151,
+            "physical_plausibility": 0.9916,
+            "latency_score": 0.9415,
+            "cal01_truth_score": 0.9125,
+            "mean_latency_steps": 0.45,
+            "packet_count": 292
+          }
+        }
+      },
+      {
+        "step": 48,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8983,
+            "neighbour_agreement": 0.8583,
+            "cross_source_agreement": 0.9232,
+            "physical_plausibility": 0.9147,
+            "latency_score": 0.8797,
+            "cal01_truth_score": 0.9127,
+            "mean_latency_steps": 0.96,
+            "packet_count": 1091
+          },
+          "DRONE_B": {
+            "reliability": 0.8406,
+            "neighbour_agreement": 0.8174,
+            "cross_source_agreement": 0.921,
+            "physical_plausibility": 0.8582,
+            "latency_score": 0.6815,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.88,
+            "packet_count": 501
+          },
+          "SAT_A": {
+            "reliability": 0.8092,
+            "neighbour_agreement": 0.8016,
+            "cross_source_agreement": 0.9058,
+            "physical_plausibility": 0.8807,
+            "latency_score": 0.5611,
+            "cal01_truth_score": 0.8398,
+            "mean_latency_steps": 4.33,
+            "packet_count": 1338
+          },
+          "GROUND_A": {
+            "reliability": 0.8643,
+            "neighbour_agreement": 0.6915,
+            "cross_source_agreement": 0.8797,
+            "physical_plausibility": 0.9916,
+            "latency_score": 0.939,
+            "cal01_truth_score": 0.8733,
+            "mean_latency_steps": 0.47,
+            "packet_count": 373
+          }
+        }
+      },
+      {
+        "step": 54,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9018,
+            "neighbour_agreement": 0.8661,
+            "cross_source_agreement": 0.923,
+            "physical_plausibility": 0.9259,
+            "latency_score": 0.8782,
+            "cal01_truth_score": 0.9138,
+            "mean_latency_steps": 0.97,
+            "packet_count": 1371
+          },
+          "DRONE_B": {
+            "reliability": 0.844,
+            "neighbour_agreement": 0.8437,
+            "cross_source_agreement": 0.9136,
+            "physical_plausibility": 0.8575,
+            "latency_score": 0.6782,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.91,
+            "packet_count": 715
+          },
+          "SAT_A": {
+            "reliability": 0.8152,
+            "neighbour_agreement": 0.824,
+            "cross_source_agreement": 0.9053,
+            "physical_plausibility": 0.8908,
+            "latency_score": 0.5593,
+            "cal01_truth_score": 0.8391,
+            "mean_latency_steps": 4.36,
+            "packet_count": 1715
+          },
+          "GROUND_A": {
+            "reliability": 0.8262,
+            "neighbour_agreement": 0.7594,
+            "cross_source_agreement": 0.8763,
+            "physical_plausibility": 0.643,
+            "latency_score": 0.9383,
+            "cal01_truth_score": 0.89,
+            "mean_latency_steps": 0.48,
+            "packet_count": 471
+          }
+        }
+      },
+      {
+        "step": 60,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8993,
+            "neighbour_agreement": 0.8785,
+            "cross_source_agreement": 0.924,
+            "physical_plausibility": 0.8992,
+            "latency_score": 0.8776,
+            "cal01_truth_score": 0.909,
+            "mean_latency_steps": 0.98,
+            "packet_count": 1708
+          },
+          "DRONE_B": {
+            "reliability": 0.848,
+            "neighbour_agreement": 0.8366,
+            "cross_source_agreement": 0.916,
+            "physical_plausibility": 0.8733,
+            "latency_score": 0.6808,
+            "cal01_truth_score": 0.8885,
+            "mean_latency_steps": 2.88,
+            "packet_count": 936
+          },
+          "SAT_A": {
+            "reliability": 0.8128,
+            "neighbour_agreement": 0.8353,
+            "cross_source_agreement": 0.907,
+            "physical_plausibility": 0.8603,
+            "latency_score": 0.5597,
+            "cal01_truth_score": 0.837,
+            "mean_latency_steps": 4.35,
+            "packet_count": 2154
+          },
+          "GROUND_A": {
+            "reliability": 0.8615,
+            "neighbour_agreement": 0.8645,
+            "cross_source_agreement": 0.8924,
+            "physical_plausibility": 0.6871,
+            "latency_score": 0.9366,
+            "cal01_truth_score": 0.8971,
+            "mean_latency_steps": 0.49,
+            "packet_count": 576
+          }
+        }
+      },
+      {
+        "step": 66,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.898,
+            "neighbour_agreement": 0.8799,
+            "cross_source_agreement": 0.9256,
+            "physical_plausibility": 0.8875,
+            "latency_score": 0.8755,
+            "cal01_truth_score": 0.9099,
+            "mean_latency_steps": 1.0,
+            "packet_count": 2077
+          },
+          "DRONE_B": {
+            "reliability": 0.8475,
+            "neighbour_agreement": 0.8446,
+            "cross_source_agreement": 0.9179,
+            "physical_plausibility": 0.859,
+            "latency_score": 0.6785,
+            "cal01_truth_score": 0.8884,
+            "mean_latency_steps": 2.91,
+            "packet_count": 1194
+          },
+          "SAT_A": {
+            "reliability": 0.8117,
+            "neighbour_agreement": 0.828,
+            "cross_source_agreement": 0.9098,
+            "physical_plausibility": 0.8614,
+            "latency_score": 0.5581,
+            "cal01_truth_score": 0.8366,
+            "mean_latency_steps": 4.37,
+            "packet_count": 2645
+          },
+          "GROUND_A": {
+            "reliability": 0.8906,
+            "neighbour_agreement": 0.8932,
+            "cross_source_agreement": 0.9057,
+            "physical_plausibility": 0.807,
+            "latency_score": 0.9364,
+            "cal01_truth_score": 0.8992,
+            "mean_latency_steps": 0.49,
+            "packet_count": 708
+          }
+        }
+      }
+    ],
+    "BLIND02": [
+      {
+        "step": 6,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.853,
+            "neighbour_agreement": 0.8668,
+            "cross_source_agreement": 0.9506,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8882,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.89,
+            "packet_count": 27
+          },
+          "DRONE_B": {
+            "reliability": 0.8041,
+            "neighbour_agreement": 0.8043,
+            "cross_source_agreement": 0.9242,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.7086,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.58,
+            "packet_count": 12
+          },
+          "SAT_A": {
+            "reliability": 0.8353,
+            "neighbour_agreement": 0.9051,
+            "cross_source_agreement": 0.9908,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.6648,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 3.06,
+            "packet_count": 16
+          },
+          "GROUND_A": {
+            "reliability": 0.8661,
+            "neighbour_agreement": 0.8605,
+            "cross_source_agreement": 0.9862,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9257,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.58,
+            "packet_count": 19
+          }
+        }
+      },
+      {
+        "step": 12,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.8597,
+            "neighbour_agreement": 0.9117,
+            "cross_source_agreement": 0.9387,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8865,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.9,
+            "packet_count": 62
+          },
+          "DRONE_B": {
+            "reliability": 0.8047,
+            "neighbour_agreement": 0.8488,
+            "cross_source_agreement": 0.9017,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.685,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.84,
+            "packet_count": 37
+          },
+          "SAT_A": {
+            "reliability": 0.7992,
+            "neighbour_agreement": 0.8481,
+            "cross_source_agreement": 0.9299,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.6089,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 3.72,
+            "packet_count": 61
+          },
+          "GROUND_A": {
+            "reliability": 0.8705,
+            "neighbour_agreement": 0.8907,
+            "cross_source_agreement": 0.9766,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9257,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 0.58,
+            "packet_count": 38
+          }
+        }
+      },
+      {
+        "step": 18,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9296,
+            "neighbour_agreement": 0.9267,
+            "cross_source_agreement": 0.9354,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8839,
+            "cal01_truth_score": 0.9083,
+            "mean_latency_steps": 0.93,
+            "packet_count": 108
+          },
+          "DRONE_B": {
+            "reliability": 0.8129,
+            "neighbour_agreement": 0.8809,
+            "cross_source_agreement": 0.909,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.6811,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 2.88,
+            "packet_count": 67
+          },
+          "SAT_A": {
+            "reliability": 0.7951,
+            "neighbour_agreement": 0.8623,
+            "cross_source_agreement": 0.9153,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.586,
+            "cal01_truth_score": 0.6,
+            "mean_latency_steps": 4.01,
+            "packet_count": 115
+          },
+          "GROUND_A": {
+            "reliability": 0.9102,
+            "neighbour_agreement": 0.7472,
+            "cross_source_agreement": 0.9679,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9222,
+            "cal01_truth_score": 0.9361,
+            "mean_latency_steps": 0.61,
+            "packet_count": 56
+          }
+        }
+      },
+      {
+        "step": 24,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9174,
+            "neighbour_agreement": 0.8781,
+            "cross_source_agreement": 0.9384,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.8842,
+            "cal01_truth_score": 0.8981,
+            "mean_latency_steps": 0.92,
+            "packet_count": 168
+          },
+          "DRONE_B": {
+            "reliability": 0.883,
+            "neighbour_agreement": 0.8928,
+            "cross_source_agreement": 0.9174,
+            "physical_plausibility": 0.9932,
+            "latency_score": 0.6755,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.94,
+            "packet_count": 103
+          },
+          "SAT_A": {
+            "reliability": 0.8389,
+            "neighbour_agreement": 0.8331,
+            "cross_source_agreement": 0.9197,
+            "physical_plausibility": 0.9981,
+            "latency_score": 0.5753,
+            "cal01_truth_score": 0.8325,
+            "mean_latency_steps": 4.15,
+            "packet_count": 185
+          },
+          "GROUND_A": {
+            "reliability": 0.9149,
+            "neighbour_agreement": 0.7857,
+            "cross_source_agreement": 0.9667,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9291,
+            "cal01_truth_score": 0.9152,
+            "mean_latency_steps": 0.55,
+            "packet_count": 78
+          }
+        }
+      },
+      {
+        "step": 30,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9084,
+            "neighbour_agreement": 0.8403,
+            "cross_source_agreement": 0.9354,
+            "physical_plausibility": 0.9957,
+            "latency_score": 0.8805,
+            "cal01_truth_score": 0.904,
+            "mean_latency_steps": 0.95,
+            "packet_count": 242
+          },
+          "DRONE_B": {
+            "reliability": 0.8765,
+            "neighbour_agreement": 0.8653,
+            "cross_source_agreement": 0.9211,
+            "physical_plausibility": 0.9939,
+            "latency_score": 0.6664,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 3.04,
+            "packet_count": 114
+          },
+          "SAT_A": {
+            "reliability": 0.8303,
+            "neighbour_agreement": 0.7956,
+            "cross_source_agreement": 0.9302,
+            "physical_plausibility": 0.9975,
+            "latency_score": 0.5658,
+            "cal01_truth_score": 0.8268,
+            "mean_latency_steps": 4.27,
+            "packet_count": 284
+          },
+          "GROUND_A": {
+            "reliability": 0.9291,
+            "neighbour_agreement": 0.8461,
+            "cross_source_agreement": 0.9615,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.9325,
+            "cal01_truth_score": 0.9226,
+            "mean_latency_steps": 0.52,
+            "packet_count": 103
+          }
+        }
+      },
+      {
+        "step": 36,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9034,
+            "neighbour_agreement": 0.8212,
+            "cross_source_agreement": 0.9317,
+            "physical_plausibility": 0.9968,
+            "latency_score": 0.8801,
+            "cal01_truth_score": 0.9037,
+            "mean_latency_steps": 0.96,
+            "packet_count": 332
+          },
+          "DRONE_B": {
+            "reliability": 0.882,
+            "neighbour_agreement": 0.8819,
+            "cross_source_agreement": 0.9211,
+            "physical_plausibility": 0.9915,
+            "latency_score": 0.6805,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.89,
+            "packet_count": 124
+          },
+          "SAT_A": {
+            "reliability": 0.8385,
+            "neighbour_agreement": 0.8346,
+            "cross_source_agreement": 0.9271,
+            "physical_plausibility": 0.9983,
+            "latency_score": 0.5659,
+            "cal01_truth_score": 0.8276,
+            "mean_latency_steps": 4.27,
+            "packet_count": 403
+          },
+          "GROUND_A": {
+            "reliability": 0.9474,
+            "neighbour_agreement": 0.9188,
+            "cross_source_agreement": 0.9637,
+            "physical_plausibility": 1.0,
+            "latency_score": 0.936,
+            "cal01_truth_score": 0.9283,
+            "mean_latency_steps": 0.5,
+            "packet_count": 133
+          }
+        }
+      },
+      {
+        "step": 42,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9069,
+            "neighbour_agreement": 0.8386,
+            "cross_source_agreement": 0.9303,
+            "physical_plausibility": 0.996,
+            "latency_score": 0.8795,
+            "cal01_truth_score": 0.9046,
+            "mean_latency_steps": 0.96,
+            "packet_count": 434
+          },
+          "DRONE_B": {
+            "reliability": 0.874,
+            "neighbour_agreement": 0.8382,
+            "cross_source_agreement": 0.9201,
+            "physical_plausibility": 0.9926,
+            "latency_score": 0.691,
+            "cal01_truth_score": 0.9063,
+            "mean_latency_steps": 2.77,
+            "packet_count": 189
+          },
+          "SAT_A": {
+            "reliability": 0.8394,
+            "neighbour_agreement": 0.8333,
+            "cross_source_agreement": 0.9262,
+            "physical_plausibility": 0.9974,
+            "latency_score": 0.5684,
+            "cal01_truth_score": 0.8329,
+            "mean_latency_steps": 4.24,
+            "packet_count": 536
+          },
+          "GROUND_A": {
+            "reliability": 0.9037,
+            "neighbour_agreement": 0.737,
+            "cross_source_agreement": 0.9616,
+            "physical_plausibility": 0.9979,
+            "latency_score": 0.9396,
+            "cal01_truth_score": 0.9125,
+            "mean_latency_steps": 0.47,
+            "packet_count": 169
+          }
+        }
+      },
+      {
+        "step": 48,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9164,
+            "neighbour_agreement": 0.8902,
+            "cross_source_agreement": 0.9192,
+            "physical_plausibility": 0.9924,
+            "latency_score": 0.8777,
+            "cal01_truth_score": 0.9127,
+            "mean_latency_steps": 0.98,
+            "packet_count": 554
+          },
+          "DRONE_B": {
+            "reliability": 0.8625,
+            "neighbour_agreement": 0.8157,
+            "cross_source_agreement": 0.9196,
+            "physical_plausibility": 0.992,
+            "latency_score": 0.689,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.79,
+            "packet_count": 262
+          },
+          "SAT_A": {
+            "reliability": 0.8447,
+            "neighbour_agreement": 0.8502,
+            "cross_source_agreement": 0.9286,
+            "physical_plausibility": 0.997,
+            "latency_score": 0.5657,
+            "cal01_truth_score": 0.8398,
+            "mean_latency_steps": 4.27,
+            "packet_count": 692
+          },
+          "GROUND_A": {
+            "reliability": 0.8476,
+            "neighbour_agreement": 0.6031,
+            "cross_source_agreement": 0.888,
+            "physical_plausibility": 0.9948,
+            "latency_score": 0.9408,
+            "cal01_truth_score": 0.8733,
+            "mean_latency_steps": 0.46,
+            "packet_count": 201
+          }
+        }
+      },
+      {
+        "step": 54,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.914,
+            "neighbour_agreement": 0.8723,
+            "cross_source_agreement": 0.9239,
+            "physical_plausibility": 0.9918,
+            "latency_score": 0.879,
+            "cal01_truth_score": 0.9138,
+            "mean_latency_steps": 0.97,
+            "packet_count": 679
+          },
+          "DRONE_B": {
+            "reliability": 0.8572,
+            "neighbour_agreement": 0.7951,
+            "cross_source_agreement": 0.9212,
+            "physical_plausibility": 0.9931,
+            "latency_score": 0.6807,
+            "cal01_truth_score": 0.879,
+            "mean_latency_steps": 2.88,
+            "packet_count": 355
+          },
+          "SAT_A": {
+            "reliability": 0.8367,
+            "neighbour_agreement": 0.8129,
+            "cross_source_agreement": 0.9312,
+            "physical_plausibility": 0.9956,
+            "latency_score": 0.5654,
+            "cal01_truth_score": 0.8391,
+            "mean_latency_steps": 4.28,
+            "packet_count": 869
+          },
+          "GROUND_A": {
+            "reliability": 0.8779,
+            "neighbour_agreement": 0.7273,
+            "cross_source_agreement": 0.8868,
+            "physical_plausibility": 0.9942,
+            "latency_score": 0.9386,
+            "cal01_truth_score": 0.89,
+            "mean_latency_steps": 0.48,
+            "packet_count": 242
+          }
+        }
+      },
+      {
+        "step": 60,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9155,
+            "neighbour_agreement": 0.8823,
+            "cross_source_agreement": 0.9255,
+            "physical_plausibility": 0.9926,
+            "latency_score": 0.8778,
+            "cal01_truth_score": 0.909,
+            "mean_latency_steps": 0.98,
+            "packet_count": 802
+          },
+          "DRONE_B": {
+            "reliability": 0.8725,
+            "neighbour_agreement": 0.8569,
+            "cross_source_agreement": 0.92,
+            "physical_plausibility": 0.9937,
+            "latency_score": 0.6797,
+            "cal01_truth_score": 0.8885,
+            "mean_latency_steps": 2.9,
+            "packet_count": 441
+          },
+          "SAT_A": {
+            "reliability": 0.842,
+            "neighbour_agreement": 0.8421,
+            "cross_source_agreement": 0.929,
+            "physical_plausibility": 0.9953,
+            "latency_score": 0.5648,
+            "cal01_truth_score": 0.837,
+            "mean_latency_steps": 4.28,
+            "packet_count": 1040
+          },
+          "GROUND_A": {
+            "reliability": 0.9038,
+            "neighbour_agreement": 0.8295,
+            "cross_source_agreement": 0.8953,
+            "physical_plausibility": 0.9939,
+            "latency_score": 0.9377,
+            "cal01_truth_score": 0.8971,
+            "mean_latency_steps": 0.48,
+            "packet_count": 288
+          }
+        }
+      },
+      {
+        "step": 66,
+        "sources": {
+          "DRONE_A": {
+            "reliability": 0.9178,
+            "neighbour_agreement": 0.8892,
+            "cross_source_agreement": 0.928,
+            "physical_plausibility": 0.993,
+            "latency_score": 0.8774,
+            "cal01_truth_score": 0.9099,
+            "mean_latency_steps": 0.98,
+            "packet_count": 948
+          },
+          "DRONE_B": {
+            "reliability": 0.8725,
+            "neighbour_agreement": 0.8556,
+            "cross_source_agreement": 0.9246,
+            "physical_plausibility": 0.991,
+            "latency_score": 0.6771,
+            "cal01_truth_score": 0.8884,
+            "mean_latency_steps": 2.92,
+            "packet_count": 545
+          },
+          "SAT_A": {
+            "reliability": 0.8419,
+            "neighbour_agreement": 0.842,
+            "cross_source_agreement": 0.9304,
+            "physical_plausibility": 0.9955,
+            "latency_score": 0.5628,
+            "cal01_truth_score": 0.8366,
+            "mean_latency_steps": 4.31,
+            "packet_count": 1236
+          },
+          "GROUND_A": {
+            "reliability": 0.9075,
+            "neighbour_agreement": 0.8385,
+            "cross_source_agreement": 0.8998,
+            "physical_plausibility": 0.9938,
+            "latency_score": 0.9389,
+            "cal01_truth_score": 0.8992,
+            "mean_latency_steps": 0.47,
+            "packet_count": 336
+          }
+        }
+      }
+    ]
+  }
+}

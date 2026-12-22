@@ -1,0 +1,195 @@
+{
+  "is_synthetic": true,
+  "data_label": "SYNTHETIC",
+  "files_loaded": [
+    {
+      "file": "core_reference/terrain.csv",
+      "rows": 4096,
+      "columns": [
+        "cell_id",
+        "row",
+        "col",
+        "elevation",
+        "elevation_unit",
+        "slope_deg",
+        "fuel_load",
+        "moisture",
+        "burnable",
+        "land_cover",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "thermal_packets.csv",
+      "rows": 18092,
+      "columns": [
+        "packet_id",
+        "scenario_id",
+        "source_id",
+        "cell_id",
+        "event_step",
+        "available_step",
+        "thermal_value",
+        "thermal_unit",
+        "quality_hint",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "weather_packets.csv",
+      "rows": 222,
+      "columns": [
+        "scenario_id",
+        "source_id",
+        "event_step",
+        "available_step",
+        "wind_speed",
+        "wind_speed_unit",
+        "wind_dir_deg",
+        "temp_c",
+        "rel_humidity_pct",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "calibration_truth.csv",
+      "rows": 20480,
+      "columns": [
+        "scenario_id",
+        "cutoff_step",
+        "cell_id",
+        "burning_now",
+        "affected_now",
+        "new_affected_3",
+        "new_affected_6",
+        "burnable",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "checkpoints.csv",
+      "rows": 15,
+      "columns": [
+        "scenario_id",
+        "cutoff_step",
+        "minutes_elapsed",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "sensor_sources.csv",
+      "rows": 4,
+      "columns": [
+        "source_id",
+        "platform",
+        "nominal_latency_steps",
+        "nominal_noise",
+        "spatial_precision",
+        "notes",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "scenario_catalog.csv",
+      "rows": 3,
+      "columns": [
+        "scenario_id",
+        "role",
+        "labelled",
+        "ignition_cell",
+        "grid_size",
+        "cell_size_m",
+        "step_minutes",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "core_reference/resources.csv",
+      "rows": 6,
+      "columns": [
+        "unit_id",
+        "name",
+        "type",
+        "start_cell",
+        "speed_cells_per_step",
+        "capacity",
+        "cooldown_steps",
+        "effectiveness",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "core_reference/historical_transitions.csv",
+      "rows": 5,
+      "columns": [
+        "fuel_class",
+        "wind_bin",
+        "slope_bin",
+        "ignition_prob",
+        "burnout_steps",
+        "data_origin"
+      ]
+    },
+    {
+      "file": "core_reference/weather.csv",
+      "rows": 243,
+      "columns": [
+        "scenario_id",
+        "step",
+        "wind_speed_ms",
+        "wind_dir_deg",
+        "temp_c",
+        "rel_humidity_pct",
+        "data_origin"
+      ]
+    }
+  ],
+  "fixes": {
+    "terrain": {
+      "raw_rows": 4104,
+      "sentinels_replaced": 5,
+      "elevation_ft_to_m": 826,
+      "duplicate_cells_removed": 8,
+      "static_nans_imputed": 5,
+      "clean_rows": 4096
+    },
+    "thermal_packets": {
+      "raw_rows": 18107,
+      "sentinels_replaced": 382,
+      "thermal_pct_to_fraction": 4905,
+      "missing_thermal_deferred_to_gate": 382,
+      "duplicate_packets_removed": 15,
+      "clean_rows": 18092
+    },
+    "weather_packets": {
+      "raw_rows": 222,
+      "sentinels_replaced": 5,
+      "wind_kmh_to_ms": 70,
+      "wind_dir_wrapped_mod360": 24,
+      "duplicate_packets_removed": 0,
+      "clean_rows": 222
+    }
+  },
+  "totals": {
+    "sentinels_replaced": 392,
+    "unit_conversions": 5801,
+    "wind_dir_wrapped": 24,
+    "duplicates_removed": 23,
+    "deferred_missing_thermal": 382
+  },
+  "notes": [
+    "Missing thermal values (-999 -> NaN) are intentionally NOT imputed during cleaning; they are imputed strictly AFTER the packet gate (available_step <= t) to prevent temporal leakage.",
+    "All wind directions are normalized to [0, 360) via modulo 360.",
+    "All elevations converted to metres (m), wind speeds to m/s, and thermal values to [0, 1] fraction."
+  ],
+  "weather_reference_audit": {
+    "file": "core_reference/weather.csv",
+    "min_step": 0,
+    "max_step": 80,
+    "earliest_checkpoint": 18,
+    "latest_checkpoint": 66,
+    "has_future_values": true,
+    "safe_for_forecasting": false,
+    "policy": "BLOCKED for forecasting: contains future timesteps beyond earliest checkpoint. Forecasting uses ONLY gated weather_packets (available_step <= t)."
+  }
+}

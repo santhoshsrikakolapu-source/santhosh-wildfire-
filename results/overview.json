@@ -1,0 +1,76 @@
+{
+  "is_synthetic": true,
+  "data_label": "SYNTHETIC",
+  "scenarios": [
+    {
+      "scenario_id": "CAL01",
+      "role": "calibration",
+      "labelled": 1,
+      "ignition_cell": "C2015",
+      "grid_size": 64,
+      "cell_size_m": 100.0,
+      "step_minutes": 10,
+      "data_origin": "SYNTHETIC"
+    },
+    {
+      "scenario_id": "BLIND01",
+      "role": "blind_eval",
+      "labelled": 0,
+      "ignition_cell": "C2015",
+      "grid_size": 64,
+      "cell_size_m": 100.0,
+      "step_minutes": 10,
+      "data_origin": "SYNTHETIC"
+    },
+    {
+      "scenario_id": "BLIND02",
+      "role": "blind_eval",
+      "labelled": 0,
+      "ignition_cell": "C2015",
+      "grid_size": 64,
+      "cell_size_m": 100.0,
+      "step_minutes": 10,
+      "data_origin": "SYNTHETIC"
+    }
+  ],
+  "checkpoints": [
+    18,
+    30,
+    42,
+    54,
+    66
+  ],
+  "dq_totals": {
+    "sentinels_replaced": 392,
+    "unit_conversions": 5801,
+    "wind_dir_wrapped": 24,
+    "duplicates_removed": 23,
+    "deferred_missing_thermal": 382
+  },
+  "weather_audit": {
+    "file": "core_reference/weather.csv",
+    "min_step": 0,
+    "max_step": 80,
+    "earliest_checkpoint": 18,
+    "latest_checkpoint": 66,
+    "has_future_values": true,
+    "safe_for_forecasting": false,
+    "policy": "BLOCKED for forecasting: contains future timesteps beyond earliest checkpoint. Forecasting uses ONLY gated weather_packets (available_step <= t)."
+  },
+  "headline_metrics": {
+    "new_affected_3_auc": 0.8835,
+    "new_affected_6_auc": 0.9214,
+    "new_affected_6_brier": 0.0046,
+    "containment_improvement_pct": 5.08,
+    "containment_ci_95": [
+      -3.79,
+      13.95
+    ],
+    "wins_ties_losses": "35-0-15"
+  },
+  "exports": [
+    "BLIND01_predictions.csv",
+    "BLIND02_predictions.csv",
+    "blind_predictions_all.csv"
+  ]
+}
