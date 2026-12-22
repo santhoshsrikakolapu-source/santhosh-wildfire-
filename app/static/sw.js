@@ -1,4 +1,4 @@
-const CACHE_NAME = "fireline-blackout-v2";
+const CACHE_NAME = "fireline-blackout-v3";
 const ASSETS = [
   "/",
   "/static/styles.css",
@@ -7,6 +7,7 @@ const ASSETS = [
   "/static/emergency.js",
   "/static/geomap.js",
   "/static/upgrade.js",
+  "/static/cinema.js",
   "/static/manifest.json",
   "/api/overview",
   "/api/data-quality",

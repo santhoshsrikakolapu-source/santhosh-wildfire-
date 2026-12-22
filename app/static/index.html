@@ -49,6 +49,7 @@
   </div>
 
   <!-- SUBTLE AMBIENT SMOKE & EMBERS LAYER (PRESERVED BEHIND DASHBOARD) -->
+  <canvas id="cinema-bg-canvas" class="cinema-bg-canvas" aria-hidden="true"></canvas>
   <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
 
   <!-- SYNTHETIC DATA BANNER -->
@@ -977,6 +978,41 @@
           </div>
         </div>
       </section>
+
+      <!-- CINEMATIC PROJECT TEAM CREDITS FOOTER -->
+      <footer class="team-footer" aria-label="Project Team Credits">
+        <div class="team-footer-glow"></div>
+        <div class="team-footer-inner">
+          <div class="team-kicker">
+            <span class="pulse-dot cyan"></span>
+            <span>PROJECT TEAM</span>
+            <span class="pulse-dot cyan"></span>
+          </div>
+
+          <div class="team-lead-wrap">
+            <div class="team-card team-lead-card" data-tilt="true">
+              <div class="team-role-badge">TEAM LEAD</div>
+              <div class="team-name">Srikakolapu Sai Santhosh</div>
+            </div>
+          </div>
+
+          <div class="team-members-label">TEAM MEMBERS</div>
+          <div class="team-members-grid">
+            <div class="team-card" data-tilt="true">
+              <div class="team-index">01</div>
+              <div class="team-name">G. Uthej Kumar</div>
+            </div>
+            <div class="team-card" data-tilt="true">
+              <div class="team-index">02</div>
+              <div class="team-name">B. Srujanth</div>
+            </div>
+            <div class="team-card" data-tilt="true">
+              <div class="team-index">03</div>
+              <div class="team-name">M. Siddartha</div>
+            </div>
+          </div>
+        </div>
+      </footer>
     </main>
   </div>
 
@@ -1019,5 +1055,6 @@
   <script src="/static/emergency.js"></script>
   <script src="/static/geomap.js"></script>
   <script src="/static/upgrade.js"></script>
+  <script src="/static/cinema.js"></script>
 </body>
 </html>

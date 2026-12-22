@@ -792,6 +792,139 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .muted { color: #444 !important; }
 }
 
+/* ================= ULTIMATE CINEMATIC 3D, MILKY WAY, RIPPLE & TEAM FOOTER ================= */
+.cinema-bg-canvas {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 0; opacity: 0.92;
+}
+.ambient-canvas { z-index: 0; opacity: 0.38; }
+
+/* Subtle cosmic atmosphere blended with existing midnight charcoal */
+html, body {
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(46, 16, 101, 0.28), transparent 46%),
+    radial-gradient(ellipse at 86% 12%, rgba(53, 213, 255, 0.11), transparent 42%),
+    radial-gradient(ellipse at 50% 100%, rgba(6, 78, 59, 0.22), transparent 50%),
+    linear-gradient(180deg, #050812 0%, #080B10 58%, #070d14 100%);
+}
+
+/* 3D Card Tilt & Sheen */
+.kpi-card, .tactical-card, .team-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+  position: relative;
+}
+.tactical-card::after, .kpi-card::after {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(53, 213, 255, 0.09), transparent 65%);
+  opacity: 0; transition: opacity 0.25s ease;
+}
+.tactical-card:hover::after, .kpi-card:hover::after { opacity: 1; }
+
+/* Animated subtle cosmic border glow on hero/featured cards */
+.hero-map-card, .unified-strip {
+  border-color: rgba(53, 213, 255, 0.28);
+  box-shadow: 0 0 32px rgba(46, 16, 101, 0.18), 0 0 18px rgba(53, 213, 255, 0.06);
+}
+
+/* Touch & Click Ripple */
+.ripple-wave {
+  position: fixed; border-radius: 50%; pointer-events: none; z-index: 1500;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(53, 213, 255, 0.45) 0%, rgba(255, 181, 71, 0.2) 55%, transparent 72%);
+  animation: rippleExpand 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ripple-wave.fire {
+  background: radial-gradient(circle, rgba(255, 107, 37, 0.52) 0%, rgba(255, 48, 48, 0.22) 58%, transparent 75%);
+}
+@keyframes rippleExpand {
+  to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+/* Audio-reactive subtle aura class */
+body.audio-active .brand-mark {
+  box-shadow: 0 0 calc(14px + var(--audio-level, 0) * 26px) rgba(53, 213, 255, 0.65);
+}
+
+/* ================= PROJECT TEAM CREDITS FOOTER ================= */
+.team-footer {
+  position: relative; overflow: hidden;
+  margin-top: 28px; padding: 34px 20px 30px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(53, 213, 255, 0.12), transparent 60%),
+    radial-gradient(ellipse at 20% 100%, rgba(46, 16, 101, 0.32), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, rgba(255, 181, 71, 0.10), transparent 55%),
+    rgba(8, 11, 20, 0.88);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1px rgba(255, 181, 71, 0.32), 0 16px 46px rgba(0, 0, 0, 0.55);
+}
+.team-footer-glow {
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, #35D5FF, #FFB547, #35D5FF, transparent);
+  background-size: 200% 100%;
+  animation: footerShimmer 6s linear infinite;
+}
+@keyframes footerShimmer {
+  0% { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+.team-footer-inner { position: relative; z-index: 1; text-align: center; max-width: 900px; margin: 0 auto; }
+.team-kicker {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 3px;
+  color: #7ee4ff; margin-bottom: 18px;
+}
+.team-lead-wrap { display: flex; justify-content: center; margin-bottom: 22px; }
+.team-members-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 2.5px;
+  color: var(--muted); margin-bottom: 12px;
+}
+.team-members-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+}
+.team-card {
+  background: rgba(17, 24, 36, 0.82); backdrop-filter: blur(12px);
+  border: 1px solid rgba(53, 213, 255, 0.24); border-radius: 12px;
+  padding: 18px 16px; transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+}
+.team-card:hover {
+  border-color: rgba(255, 181, 71, 0.65);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 181, 71, 0.16);
+}
+.team-lead-card {
+  min-width: min(340px, 92%);
+  border-color: rgba(255, 181, 71, 0.55);
+  background: linear-gradient(135deg, rgba(255, 181, 71, 0.12), rgba(17, 24, 36, 0.9) 55%, rgba(53, 213, 255, 0.10));
+  box-shadow: 0 0 28px rgba(255, 181, 71, 0.16);
+}
+.team-role-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 800; letter-spacing: 1.8px;
+  color: #080B10; background: linear-gradient(90deg, #FFB547, #FF6B25);
+  margin-bottom: 8px;
+}
+.team-index {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  color: var(--cyan); margin-bottom: 6px;
+}
+.team-name {
+  font-size: 16px; font-weight: 800; color: #F5F7FA; letter-spacing: 0.3px;
+}
+.team-lead-card .team-name { font-size: 20px; }
+
+body.reduce-motion .cinema-bg-canvas { opacity: 0.35; }
+body.reduce-motion .ripple-wave { display: none !important; }
+
+@media (max-width: 760px) {
+  .team-members-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .cinema-bg-canvas, .team-footer { display: none !important; }
+}
+
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: 1fr; }
