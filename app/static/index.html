@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FIRELINE: BLACKOUT — Offline Wildfire Intelligence Command Centre</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#080B10" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -92,6 +94,14 @@
           <span class="nav-icon">◉</span><span>Sensor Reliability</span>
         </button>
 
+        <div class="nav-section-label">PROTECTION &amp; RESPONSE</div>
+        <button class="nav-btn" data-page="wildlife">
+          <span class="nav-icon">🐾</span><span>Wildlife &amp; Rescue</span>
+        </button>
+        <button class="nav-btn" data-page="emergency">
+          <span class="nav-icon">🆘</span><span>Emergency Comms</span>
+        </button>
+
         <div class="nav-section-label">VERIFICATION</div>
         <button class="nav-btn" data-page="data-quality">
           <span class="nav-icon">▤</span><span>Data Quality</span>
@@ -153,6 +163,18 @@
         </div>
 
         <div class="kpi-grid" id="overview-kpis"></div>
+
+        <!-- MODULE 3: UNIFIED DISASTER INTELLIGENCE STRIP -->
+        <div class="card tactical-card unified-strip">
+          <div class="card-head" style="margin-bottom:10px;">
+            <h3><span class="accent-bar green"></span> Unified Disaster Intelligence — Wildfire · Wildlife · Emergency</h3>
+            <div class="export-bar">
+              <button class="btn" data-jump="wildlife">Open Wildlife Rescue →</button>
+              <button class="btn" data-jump="emergency">Open Emergency Comms →</button>
+            </div>
+          </div>
+          <div class="unified-grid" id="unified-intel-grid"></div>
+        </div>
 
         <div class="hero-grid">
           <div class="card tactical-card hero-map-card" id="hero-map-card">
@@ -502,6 +524,248 @@
         </div>
       </section>
 
+      <!-- 10. MODULE 1: AI WILDLIFE INTELLIGENCE & RESCUE -->
+      <section id="page-wildlife" class="page">
+        <div class="alert-box wildlife-disclaimer">
+          <strong>HONEST AI DISCLOSURE:</strong> No live cloud/edge CV or audio model is attached in this offline browser build. Image and audio analysis run in clearly labelled <strong>DEMO / OPERATOR-ASSISTED MODE</strong> (plus real local canvas preview, WebAudio waveform capture, and <strong>real spatial risk scoring against CAL01 fire grids</strong>). GPS coordinates are never fabricated — unassigned items show <code>LOCATION UNKNOWN</code>.
+        </div>
+
+        <div class="kpi-grid" id="wl-kpis"></div>
+
+        <div class="two-col">
+          <!-- A. IMAGE DETECTION -->
+          <div class="card tactical-card forest-card">
+            <div class="card-head">
+              <h3><span class="accent-bar green"></span> A. Wildlife Image Detection <span class="pill pill-amber">DEMO MODE</span></h3>
+              <button class="btn" id="wl-load-sample-img">Load Demo Sample</button>
+            </div>
+            <div class="upload-zone" id="wl-img-drop">
+              <input type="file" id="wl-img-input" accept="image/*" hidden />
+              <label for="wl-img-input" class="upload-label">
+                <strong>Click or drop wildlife / drone image</strong>
+                <span>Processed locally in browser — zero cloud upload</span>
+              </label>
+            </div>
+            <div class="wl-preview-wrap">
+              <canvas id="wl-img-canvas" width="460" height="270" class="chart-canvas"></canvas>
+              <div id="wl-scan-beam" class="scan-beam hidden"></div>
+            </div>
+            <div class="form-row">
+              <select id="wl-img-species">
+                <option value="Elephant">Elephant</option>
+                <option value="Deer">Deer</option>
+                <option value="Tiger">Tiger</option>
+                <option value="Leopard">Leopard</option>
+                <option value="Bear">Bear</option>
+                <option value="Monkey">Monkey</option>
+                <option value="Wild Boar">Wild Boar</option>
+                <option value="Bird">Bird</option>
+                <option value="Other Wildlife">Other Wildlife</option>
+              </select>
+              <input type="number" id="wl-img-conf" min="1" max="99" value="84" title="Demo / Operator confidence %" style="width:76px;" />
+              <button class="btn primary" id="wl-img-analyze-btn">Run Scan [DEMO]</button>
+            </div>
+            <div class="form-row" style="margin-top:8px;">
+              <label class="muted"><input type="checkbox" id="wl-img-assign-loc" /> Assign operator location:</label>
+              <input type="number" id="wl-img-row" min="0" max="63" placeholder="Row" style="width:68px;" />
+              <input type="number" id="wl-img-col" min="0" max="63" placeholder="Col" style="width:68px;" />
+            </div>
+          </div>
+
+          <!-- B. AUDIO DETECTION -->
+          <div class="card tactical-card forest-card">
+            <div class="card-head">
+              <h3><span class="accent-bar amber"></span> B. Animal Sound Detection <span class="pill pill-amber">DEMO MODE</span></h3>
+              <div class="export-bar">
+                <button class="btn" id="wl-mic-btn">🎤 Mic Capture</button>
+                <button class="btn" id="wl-load-sample-aud">Demo Audio</button>
+              </div>
+            </div>
+            <div class="upload-zone">
+              <input type="file" id="wl-aud-input" accept="audio/*" hidden />
+              <label for="wl-aud-input" class="upload-label">
+                <strong>Upload forest audio recording</strong>
+                <span>WAV / MP3 / OGG — local WebAudio waveform visualizer</span>
+              </label>
+            </div>
+            <canvas id="wl-aud-canvas" width="460" height="145" class="chart-canvas" style="margin-top:10px;"></canvas>
+            <div id="wl-aud-status" class="muted" style="margin-top:6px;">Idle — upload audio or click Mic Capture.</div>
+            <div class="form-row" style="margin-top:10px;">
+              <select id="wl-aud-category">
+                <option value="Animal Presence">Animal Presence Sound</option>
+                <option value="Bird Call">Bird Call</option>
+                <option value="Mammal Vocalisation">Mammal Vocalisation</option>
+                <option value="Possible Distress (Unvalidated Demo)">Possible Distress / Alarm [DEMO]</option>
+                <option value="Unknown Sound">Unknown Sound</option>
+              </select>
+              <select id="wl-aud-species">
+                <option value="Elephant">Elephant</option>
+                <option value="Deer">Deer</option>
+                <option value="Monkey">Monkey</option>
+                <option value="Bird">Bird</option>
+                <option value="Tiger">Tiger</option>
+                <option value="Bear">Bear</option>
+                <option value="Unknown">Unknown Species</option>
+              </select>
+              <button class="btn primary" id="wl-aud-log-btn">Log Detection [DEMO]</button>
+            </div>
+            <div class="muted" style="margin-top:8px;font-size:11px;">Note: Not every animal sound indicates distress. Alarm/distress labels require a validated bioacoustics model.</div>
+          </div>
+        </div>
+
+        <!-- C & D. WILDLIFE MAP & RISK CHARTS -->
+        <div class="two-col">
+          <div class="card tactical-card forest-card map-card">
+            <div class="card-head" style="width:100%;">
+              <h3><span class="accent-bar green"></span> Wildlife Risk Map (vs Real CAL01 Fire)</h3>
+              <button class="btn" id="wl-seed-demo-btn">Load Demo Sightings</button>
+            </div>
+            <canvas id="canvas-wl-map" width="440" height="440" class="grid-canvas hero-canvas"></canvas>
+            <div class="legend-row">
+              <span class="leg"><i style="background:#10B981"></i>LOW</span>
+              <span class="leg"><i style="background:#FACC15"></i>MODERATE</span>
+              <span class="leg"><i style="background:#FF6B25"></i>HIGH</span>
+              <span class="leg"><i style="background:#FF3030"></i>CRITICAL</span>
+              <span class="leg"><i style="background:#35D5FF"></i>Unit</span>
+            </div>
+          </div>
+
+          <div class="card tactical-card forest-card">
+            <h3><span class="accent-bar amber"></span> Species &amp; Risk Distribution</h3>
+            <canvas id="wl-species-chart" width="460" height="200" class="chart-canvas" style="margin-bottom:12px;"></canvas>
+            <canvas id="wl-risk-chart" width="460" height="190" class="chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- E. DETECTION & RESCUE TABLE -->
+        <div class="card tactical-card forest-card">
+          <div class="card-head">
+            <h3><span class="accent-bar green"></span> Detection History &amp; Rescue Tracking</h3>
+            <button class="btn" id="wl-clear-btn">Clear Local History</button>
+          </div>
+          <div id="wl-table-wrap" style="overflow-x:auto;"></div>
+        </div>
+      </section>
+
+      <!-- 11. MODULE 2: OFFLINE EMERGENCY COMMUNICATION & RESPONSE -->
+      <section id="page-emergency" class="page">
+        <div class="emg-conn-bar" id="emg-conn-bar">
+          <div class="ecb-left">
+            <span class="conn-dot" id="emg-conn-dot"></span>
+            <div>
+              <div class="sb-title" id="emg-conn-title">CHECKING CONNECTIVITY...</div>
+              <div class="sb-sub" id="emg-conn-sub">IndexedDB local queue active · Last sync: never</div>
+            </div>
+          </div>
+          <div class="ecb-right">
+            <label class="toggle-chip"><input type="checkbox" id="emg-sim-lan" /> Simulate Local Network [DEMO]</label>
+            <button class="btn" id="emg-sim-relay-btn">Relay Queued [SIM]</button>
+            <button class="btn primary sos-btn" id="emg-sos-btn">🆘 SOS</button>
+          </div>
+        </div>
+
+        <div class="alert-box">
+          <strong>HONEST CONNECTIVITY NOTICE:</strong> A web browser cannot transmit long-range radio or mesh messages without internet or a local hardware gateway (Bluetooth/Wi-Fi Direct/LoRa). Messages created offline are genuinely persisted in <strong>IndexedDB</strong> as <code>QUEUED</code> and are <strong>never</strong> shown as delivered unless a connection exists or you explicitly trigger <strong>DEMO / SIMULATED</strong> local relay.
+        </div>
+
+        <!-- A. QUICK EMERGENCY CATEGORY BUTTONS -->
+        <div class="emg-cat-grid">
+          <button class="emg-cat-btn fire" data-cat="FIRE RESCUE">🔥 <span>FIRE RESCUE</span></button>
+          <button class="emg-cat-btn med" data-cat="MEDICAL EMERGENCY">🚑 <span>MEDICAL</span></button>
+          <button class="emg-cat-btn trap" data-cat="TRAPPED PERSON">🚧 <span>TRAPPED PERSON</span></button>
+          <button class="emg-cat-btn wild" data-cat="WILDLIFE RESCUE">🐾 <span>WILDLIFE RESCUE</span></button>
+          <button class="emg-cat-btn gen" data-cat="GENERAL EMERGENCY">📢 <span>GENERAL</span></button>
+        </div>
+
+        <div class="two-col">
+          <!-- B. REPORT FORM -->
+          <div class="card tactical-card">
+            <div class="card-head">
+              <h3><span class="accent-bar orange"></span> Submit Emergency Report</h3>
+              <button class="btn" id="emg-demo-req-btn">Fill Demo Request</button>
+            </div>
+            <form id="emg-form" class="emg-form">
+              <div class="form-row">
+                <select id="emg-category">
+                  <option value="FIRE RESCUE">FIRE RESCUE</option>
+                  <option value="MEDICAL EMERGENCY">MEDICAL EMERGENCY</option>
+                  <option value="TRAPPED PERSON">TRAPPED PERSON</option>
+                  <option value="WILDLIFE RESCUE">WILDLIFE RESCUE</option>
+                  <option value="GENERAL EMERGENCY">GENERAL EMERGENCY</option>
+                </select>
+                <select id="emg-severity">
+                  <option value="CRITICAL">CRITICAL</option>
+                  <option value="HIGH" selected>HIGH</option>
+                  <option value="MODERATE">MODERATE</option>
+                  <option value="LOW">LOW</option>
+                </select>
+              </div>
+              <textarea id="emg-desc" rows="2" placeholder="Describe emergency situation briefly..." required></textarea>
+              <div class="form-row">
+                <input type="number" id="emg-people" min="1" value="1" title="People affected" style="width:90px;" />
+                <input type="text" id="emg-loc-text" placeholder="Manual location / sector (e.g., Sector B Road)" style="flex:1;" />
+              </div>
+              <div class="form-row">
+                <input type="number" id="emg-row" min="0" max="63" placeholder="Grid Row (opt)" style="width:110px;" />
+                <input type="number" id="emg-col" min="0" max="63" placeholder="Grid Col (opt)" style="width:110px;" />
+                <button type="button" class="btn" id="emg-gps-btn">Use GPS</button>
+                <input type="file" id="emg-photo" accept="image/*" style="font-size:11px;max-width:170px;" />
+              </div>
+              <button type="submit" class="btn primary" style="justify-content:center;">Queue / Send Emergency Request</button>
+            </form>
+          </div>
+
+          <!-- C. OFFLINE MESSAGING CHAT -->
+          <div class="card tactical-card">
+            <div class="card-head">
+              <h3><span class="accent-bar cyan"></span> Offline Responder Chat</h3>
+              <select id="emg-chat-role">
+                <option value="Citizen">Send as: Citizen</option>
+                <option value="Firefighter">Send as: Firefighter</option>
+                <option value="Hospital">Send as: Hospital</option>
+                <option value="Coordinator">Send as: Coordinator</option>
+              </select>
+            </div>
+            <div id="emg-chat-log" class="emg-chat-log"></div>
+            <div class="form-row" style="margin-top:10px;">
+              <input type="text" id="emg-chat-input" placeholder="Type message (stored locally in IndexedDB)..." style="flex:1;" />
+              <button class="btn primary" id="emg-chat-send">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- E. INTEGRATED EMERGENCY MAP -->
+        <div class="two-col">
+          <div class="card tactical-card map-card">
+            <h3><span class="accent-bar cyan"></span> Integrated Emergency Response Map</h3>
+            <canvas id="canvas-emg-map" width="440" height="440" class="grid-canvas hero-canvas"></canvas>
+            <div class="legend-row">
+              <span class="leg"><i style="background:#FF3030"></i>Fire</span>
+              <span class="leg"><i style="background:#FFB547"></i>Emergency Pin</span>
+              <span class="leg"><i style="background:#35D5FF"></i>Fire Engine</span>
+              <span class="leg"><i style="background:#10B981"></i>Hospital [DEMO]</span>
+              <span class="leg"><i style="background:#1d4ed8"></i>Safe/Water</span>
+            </div>
+          </div>
+
+          <!-- D. HOSPITAL DASHBOARD -->
+          <div class="card tactical-card">
+            <h3><span class="accent-bar green"></span> Hospital Communication Dashboard</h3>
+            <p class="muted" style="margin:0 0 10px;">Medical requests require <strong>explicit hospital acknowledgement</strong> before being marked accepted.</p>
+            <div id="emg-hospital-list" class="units-list"></div>
+          </div>
+        </div>
+
+        <!-- C. FIRE ENGINE RESPONSE DASHBOARD -->
+        <div class="card tactical-card">
+          <div class="card-head">
+            <h3><span class="accent-bar orange"></span> Fire Engine Response Dashboard</h3>
+            <span class="muted" id="emg-pending-count">0 pending</span>
+          </div>
+          <div id="emg-fire-table" style="overflow-x:auto;"></div>
+        </div>
+      </section>
+
       <!-- 9. METHOD -->
       <section id="page-method" class="page">
         <div class="card tactical-card">
@@ -576,8 +840,27 @@
     </main>
   </div>
 
+  <!-- SOS CONFIRMATION MODAL -->
+  <div id="sos-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Confirm SOS">
+    <div class="modal-card">
+      <h3 style="color:#FF3030;margin:0 0 8px;">⚠ CONFIRM EMERGENCY SOS</h3>
+      <p class="muted" style="margin:0 0 14px;">This creates a CRITICAL SOS request in local IndexedDB. If no network exists, it will be saved as <code>QUEUED</code> until a connection or simulated relay occurs.</p>
+      <div class="export-bar" style="justify-content:flex-end;">
+        <button class="btn" id="sos-cancel-btn">Cancel</button>
+        <button class="btn primary sos-btn" id="sos-confirm-btn">Confirm SOS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WILDLIFE DETAIL MODAL -->
+  <div id="wl-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Wildlife Detection Details">
+    <div class="modal-card" id="wl-detail-body"></div>
+  </div>
+
   <div id="tooltip" class="tooltip hidden"></div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="/static/app.js"></script>
+  <script src="/static/wildlife.js"></script>
+  <script src="/static/emergency.js"></script>
 </body>
 </html>

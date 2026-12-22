@@ -1,0 +1,9 @@
+{
+  "name": "FIRELINE: BLACKOUT",
+  "short_name": "FIRELINE",
+  "description": "Offline Wildfire, Wildlife Rescue & Emergency Response Intelligence",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080B10",
+  "theme_color": "#FF6B25"
+}

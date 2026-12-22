@@ -19,6 +19,8 @@ const PAGE_TITLES = {
   compare: ["Baseline vs Optimised", "Paired 50-seed evaluation from identical initial conditions"],
   metrics: ["Metrics Dashboard", "Leave-one-checkpoint-out Brier, AUC, Log Loss & calibration"],
   method: ["Method & Exports", "Architecture, anti-leakage guarantees, limitations & blind CSVs"],
+  wildlife: ["Wildlife & Rescue", "Local image/audio preview, DEMO detection & real fire-risk scoring"],
+  emergency: ["Emergency Comms", "Offline-first IndexedDB queue, responder dashboards & SOS"],
 };
 
 const state = {
@@ -1139,7 +1141,33 @@ function switchPage(pageId) {
   if (pageId === "live-sim") renderLiveSimFrame();
   if (pageId === "compare") renderCompareStatic();
   if (pageId === "metrics") renderMetrics();
+  if (pageId === "wildlife" && window.WildlifeModule) window.WildlifeModule.render();
+  if (pageId === "emergency" && window.EmergencyModule) window.EmergencyModule.render();
 }
+
+window.refreshUnifiedIntel = function () {
+  const el = $("unified-intel-grid");
+  if (!el || !state.containment) return;
+  const wl = window.WildlifeModule ? window.WildlifeModule.items : [];
+  const wlRisk = wl.filter((d) => {
+    const rk = window.WildlifeModule.computeRisk(d.row, d.col).risk;
+    return rk === "HIGH" || rk === "CRITICAL";
+  }).length;
+  const emg = window.EmergencyModule ? window.EmergencyModule.requests : [];
+  const activeEmg = emg.filter((r) => r.status !== "Resolved").length;
+  const medEmg = emg.filter((r) => r.category === "MEDICAL EMERGENCY" && r.status !== "Resolved").length;
+  const g30 = state.gridCache["CAL01_30"];
+  const activeFire = g30 ? g30.summary.expected_burning_cells : "—";
+  const units = state.terrain ? state.terrain.resources.length : 6;
+  el.innerHTML = [
+    ["ACTIVE FIRE CELLS", activeFire],
+    ["WILDLIFE LOGGED", wl.length],
+    ["WILDLIFE AT RISK", wlRisk],
+    ["ACTIVE EMERGENCIES", activeEmg],
+    ["MEDICAL REQUESTS", medEmg],
+    ["UNITS DEPLOYED", units],
+  ].map(([l, v]) => `<div class="uni-tile"><span>${l}</span><strong>${v}</strong></div>`).join("");
+};
 
 async function init() {
   startAmbientFX();
@@ -1178,6 +1206,11 @@ async function init() {
     }
 
     await renderOverview();
+    if (window.WildlifeModule) window.WildlifeModule.bind();
+    if (window.EmergencyModule) window.EmergencyModule.bind();
+    window.refreshUnifiedIntel();
+    document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => switchPage(b.dataset.jump)));
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js").catch(() => {});
 
     document.querySelectorAll(".nav-btn").forEach((btn) => btn.addEventListener("click", () => switchPage(btn.dataset.page)));
     $("ov-launch-sim-btn").addEventListener("click", () => { switchPage("live-sim"); if (!state.simPlaying) toggleSimPlay(); });
